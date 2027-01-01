@@ -556,7 +556,20 @@ impl Attempt<'_> {
         if !grant.usable() {
             return Err(RegionError::HelperUnavailable.into());
         }
-        let helper = mozilla::MozillaHelper::new(grant, self.protector.clone(), self.generation);
+        let permission = Arc::new(direct::Permission::new(self.cancel.clone()));
+        let dns_access: Arc<dyn SocketProtector> =
+            Arc::new(direct::HelperDns(self.protector.clone(), permission));
+        let dns = match crate::encrypted_dns::configure_direct_dns(
+            &self.profile.direct_dns,
+            dns_access,
+            Default::default(),
+            &self.cancel,
+        ) {
+            Ok(dns) => dns,
+            Err(_) => return Err(RegionError::HelperUnavailable.into()),
+        };
+        let helper =
+            mozilla::MozillaHelper::new(grant, self.protector.clone(), dns, self.generation);
         let result = self.dial_target(Helper::Mozilla(Arc::new(helper))).await;
         Ok(self.admit(result?))
     }

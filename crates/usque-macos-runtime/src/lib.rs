@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 //! Provider-owned macOS VPN prototype. The Engine retains vault ownership.
 //!
 //! Compilation and isolated tests do not certify Network Extension deployment.

@@ -291,7 +291,9 @@ impl CapsuleDecoder {
             if context != 0 {
                 continue;
             }
-            let mut body = body; let _ = body.split_to(n3); return Ok(Some(body.freeze()));
+            let mut body = body;
+            let _ = body.split_to(n3);
+            return Ok(Some(body.freeze()));
         }
     }
 }
@@ -323,6 +325,7 @@ fn connect_udp_path(host: &str, port: u16) -> String {
 pub(crate) struct MozillaHelper {
     grant: Arc<MozillaGrant>,
     protector: Arc<dyn SocketProtector>,
+    dns: Arc<dyn SocketProtector>,
     generation: Option<u64>,
     slots: Arc<Semaphore>,
     resolved: OnceCell<Vec<SocketAddr>>,
@@ -332,11 +335,13 @@ impl MozillaHelper {
     pub(crate) fn new(
         grant: Arc<MozillaGrant>,
         protector: Arc<dyn SocketProtector>,
+        dns: Arc<dyn SocketProtector>,
         generation: Option<u64>,
     ) -> Self {
         Self {
             grant,
             protector,
+            dns,
             generation,
             slots: Arc::new(Semaphore::new(HANDSHAKE_SLOTS)),
             resolved: OnceCell::new(),
@@ -360,14 +365,14 @@ impl MozillaHelper {
     async fn server_addresses(&self) -> Result<Vec<SocketAddr>, DialError> {
         let grant = &self.grant;
         let protector = &self.protector;
+        let dns = &self.dns;
         let generation = self.generation.unwrap_or_default();
         let addresses = self
             .resolved
             .get_or_try_init(|| async {
-                let resolved = protector
-                    .resolve_direct(&grant.host, grant.port)
+                let resolved = Box::pin(crate::split_dns::resolve_region_host(&**dns, &grant.host, grant.port))
                     .await
-                    .map_err(|_| DialError::Network)?;
+                    .map_err(|error| { tracing::warn!(error = %error, "Mozilla helper hostname resolution failed"); DialError::Network })?;
                 let public: Vec<SocketAddr> = resolved
                     .into_iter()
                     .filter(|address| address.port() == grant.port && public_peer(address.ip()))
@@ -375,6 +380,13 @@ impl MozillaHelper {
                 if public.is_empty() {
                     return Err(DialError::Network);
                 }
+                // Agent candidate batch cap is 16 per family.
+                let mut v4 = 0usize;
+                let mut v6 = 0usize;
+                let public: Vec<SocketAddr> = public.into_iter().filter(|a| {
+                    let n = if a.is_ipv4() { &mut v4 } else { &mut v6 };
+                    *n += 1; *n <= 16
+                }).collect();
                 // Publish the finite candidate set to the Agent before any
                 // prepare_tcp: under TUN the RegionHelper socket is denied
                 // until these exact addresses are authorized for the grant
@@ -382,7 +394,7 @@ impl MozillaHelper {
                 protector
                     .authorize_region_hostname_candidates(&grant.host, &public, generation)
                     .await
-                    .map_err(|_| DialError::Network)?;
+                    .map_err(|error| { tracing::warn!(error = %error, candidates = public.len(), "Mozilla helper candidate authorization failed"); DialError::Network })?;
                 Ok(public)
             })
             .await?;
@@ -415,7 +427,10 @@ impl MozillaHelper {
             .protector
             .prepare_tcp(server, PhysicalSocketPurpose::RegionHelper, generation)
             .await
-            .map_err(|_| DialError::Network)?;
+            .map_err(|error| {
+                tracing::warn!(error = %error, "Mozilla helper socket preparation failed");
+                DialError::Network
+            })?;
         if lease.generation() != Some(generation) {
             return Err(DialError::Closed);
         }

@@ -1446,10 +1446,34 @@ async fn resolve_direct_addresses(
     policy: Option<&GeoDirectPolicy>,
     encrypted: Option<Arc<DirectDnsResolver>>,
 ) -> Result<Vec<SocketAddr>, String> {
+    resolve_direct_addresses_with_purpose(
+        protector,
+        host,
+        port,
+        policy,
+        encrypted,
+        crate::socket::PhysicalSocketPurpose::Direct,
+    )
+    .await
+}
+
+async fn resolve_direct_addresses_with_purpose(
+    protector: &dyn SocketProtector,
+    host: &str,
+    port: u16,
+    policy: Option<&GeoDirectPolicy>,
+    encrypted: Option<Arc<DirectDnsResolver>>,
+    purpose: crate::socket::PhysicalSocketPurpose,
+) -> Result<Vec<SocketAddr>, String> {
     let generation = protector.network_generation();
     let context = DirectDnsQueryContext {
         network_generation: generation.unwrap_or_default(),
-        deadline: tokio::time::Instant::now() + DNS_TIMEOUT,
+        deadline: tokio::time::Instant::now()
+            + if purpose == crate::socket::PhysicalSocketPurpose::RegionDns {
+                DNS_TIMEOUT * 3
+            } else {
+                DNS_TIMEOUT
+            },
     };
     let query = |kind| {
         let encrypted = encrypted.clone();
@@ -1459,9 +1483,16 @@ async fn resolve_direct_addresses(
             let result = if let Some(resolver) = encrypted {
                 resolver.query(Bytes::from(wire), context).await
             } else {
-                physical::query(protector, &wire, QueryTransport::Udp, context, policy)
-                    .await
-                    .map(Bytes::from)
+                physical::query_with_purpose(
+                    protector,
+                    &wire,
+                    QueryTransport::Udp,
+                    context,
+                    policy,
+                    purpose,
+                )
+                .await
+                .map(Bytes::from)
             };
             match result {
                 Ok(response) => response_hints_filtered(&response, &parsed, policy),
@@ -1473,7 +1504,15 @@ async fn resolve_direct_addresses(
             }
         }
     };
-    let (v4, v6) = tokio::try_join!(query(1), query(28))?;
+    // RegionDns creates serialize on the Agent admission queue; concurrent
+    // A+AAAA only contend and burn sliced deadlines. Sequential shares budget.
+    let (v4, v6) = if purpose == crate::socket::PhysicalSocketPurpose::RegionDns {
+        let v4 = query(1).await?;
+        let v6 = query(28).await?;
+        (v4, v6)
+    } else {
+        tokio::try_join!(query(1), query(28))?
+    };
     if protector.network_generation() != generation {
         return Err("physical network changed during DNS resolution".into());
     }
@@ -1852,10 +1891,49 @@ pub async fn resolve_physical_host(
     host: &str,
     port: u16,
 ) -> Result<Vec<SocketAddr>, String> {
+    resolve_physical_host_with_purpose(
+        protector,
+        host,
+        port,
+        crate::socket::PhysicalSocketPurpose::Direct,
+    )
+    .await
+}
+
+/// Region-helper hostname resolution. Under TUN the DNS sockets need the
+/// RegionDns purpose: generic Direct is only authorized once the tunnel is
+/// active, which is exactly when the helper has not run yet.
+pub(crate) async fn resolve_region_host(
+    protector: &dyn SocketProtector,
+    host: &str,
+    port: u16,
+) -> Result<Vec<SocketAddr>, String> {
+    resolve_physical_host_with_purpose(
+        protector,
+        host,
+        port,
+        crate::socket::PhysicalSocketPurpose::RegionDns,
+    )
+    .await
+}
+
+async fn resolve_physical_host_with_purpose(
+    protector: &dyn SocketProtector,
+    host: &str,
+    port: u16,
+    purpose: crate::socket::PhysicalSocketPurpose,
+) -> Result<Vec<SocketAddr>, String> {
     if port == 0 {
         return Err("physical DNS target port is zero".to_owned());
     }
-    let mut addresses = resolve_direct_addresses(protector, host, port, None, None).await?;
+    let encrypted = if purpose == crate::socket::PhysicalSocketPurpose::RegionDns {
+        protector.direct_dns_resolver()
+    } else {
+        None
+    };
+    let mut addresses =
+        resolve_direct_addresses_with_purpose(protector, host, port, None, encrypted, purpose)
+            .await?;
     addresses.retain(|address| !address.ip().is_unspecified() && !address.ip().is_multicast());
     addresses.sort();
     addresses.dedup();

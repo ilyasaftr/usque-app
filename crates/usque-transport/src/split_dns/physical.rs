@@ -24,7 +24,14 @@ enum Stage {
 }
 
 impl Stage {
-    fn failure(self, error: DirectDnsError, index: usize, start: Instant) {
+    fn failure(
+        self,
+        error: DirectDnsError,
+        index: usize,
+        start: Instant,
+        server: SocketAddr,
+        purpose: PhysicalSocketPurpose,
+    ) {
         // Bound repetition independently for each stage. A dead server must
         // not hide a subsequent failure during socket preparation.
         const STAGES: usize = Stage::Validate as usize + 1;
@@ -34,7 +41,7 @@ impl Stage {
             .admit(std::time::Instant::now());
         if let Some(suppressed_count) = admitted {
             tracing::debug!(
-                dns_stage = ?self, reason_code = %error, attempt = index + 1,
+                dns_stage = ?self, reason_code = %error, attempt = index + 1, dns_server = %server, dns_purpose = ?purpose,
                 elapsed_ms = start.elapsed().as_millis() as u64, suppressed_count,
                 "Physical DNS attempt failed"
             );
@@ -57,6 +64,25 @@ pub(super) async fn query(
     context: DirectDnsQueryContext,
     policy: Option<&GeoDirectPolicy>,
 ) -> Result<Vec<u8>, DirectDnsError> {
+    query_with_purpose(
+        protector,
+        wire,
+        transport,
+        context,
+        policy,
+        PhysicalSocketPurpose::Direct,
+    )
+    .await
+}
+
+pub(super) async fn query_with_purpose(
+    protector: &dyn SocketProtector,
+    wire: &[u8],
+    transport: QueryTransport,
+    context: DirectDnsQueryContext,
+    policy: Option<&GeoDirectPolicy>,
+    purpose: PhysicalSocketPurpose,
+) -> Result<Vec<u8>, DirectDnsError> {
     let parsed = parse_query(wire).map_err(|_| DirectDnsError::InvalidQuery)?;
     let servers = protector.physical_dns_servers();
     let mut last = DirectDnsError::QueryFailed;
@@ -65,11 +91,18 @@ pub(super) async fn query(
         let remaining = context.deadline.saturating_duration_since(now);
         // A silent first server cannot spend the response time of the rest.
         // Fast failures donate their unused time to the remaining servers.
-        let deadline = now + remaining / (servers.len() - index) as u32;
+        let deadline = if purpose == PhysicalSocketPurpose::RegionDns {
+            // Admission/PF transaction cost is inside the slice; do not divide
+            // it away. Silent server still bounded by overall context deadline.
+            context.deadline
+        } else {
+            now + remaining / (servers.len() - index) as u32
+        };
         let attempt = Attempt {
             protector,
             policy,
             server,
+            purpose,
             context: DirectDnsQueryContext {
                 deadline,
                 ..context
@@ -106,7 +139,7 @@ pub(super) async fn query(
             Ok(_) => DirectDnsError::Timeout,
             Err(error) => error,
         };
-        stage.failure(last, index, now);
+        stage.failure(last, index, now, server, purpose);
         if matches!(
             last,
             DirectDnsError::NetworkChanged | DirectDnsError::Cancelled
@@ -121,6 +154,7 @@ struct Attempt<'a> {
     protector: &'a dyn SocketProtector,
     policy: Option<&'a GeoDirectPolicy>,
     server: SocketAddr,
+    purpose: PhysicalSocketPurpose,
     context: DirectDnsQueryContext,
 }
 
@@ -152,11 +186,7 @@ impl Attempt<'_> {
         *stage = Stage::UdpSocket;
         let (socket, _lease) = self
             .protector
-            .prepare_udp(
-                self.server,
-                PhysicalSocketPurpose::Direct,
-                self.context.network_generation,
-            )
+            .prepare_udp(self.server, self.purpose, self.context.network_generation)
             .await
             .map_err(|_| DirectDnsError::SocketProtectFailed)?;
         let socket =
@@ -186,11 +216,7 @@ impl Attempt<'_> {
         *stage = Stage::TcpSocket;
         let (socket, lease) = self
             .protector
-            .prepare_tcp(
-                self.server,
-                PhysicalSocketPurpose::Direct,
-                self.context.network_generation,
-            )
+            .prepare_tcp(self.server, self.purpose, self.context.network_generation)
             .await
             .map_err(|_| DirectDnsError::SocketProtectFailed)?;
         self.check()?;
@@ -221,6 +247,7 @@ pub(crate) async fn direct_udp(
         protector,
         policy: None,
         server,
+        purpose: PhysicalSocketPurpose::Direct,
         context,
     };
     timeout_at(context.deadline, attempt.udp(wire, &mut Stage::UdpSocket))

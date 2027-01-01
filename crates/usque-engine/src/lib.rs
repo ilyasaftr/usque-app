@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 //! Versioned control plane for the unprivileged desktop engine.
 //!
 //! OS-specific Named Pipe and Unix Socket listeners are intentionally kept

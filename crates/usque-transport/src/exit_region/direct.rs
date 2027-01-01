@@ -14,7 +14,10 @@ use usque_core::endpoint_subscriptions::{
 
 /// Only the private resolver can request helper DNS permits. Normal split DNS
 /// and direct traffic retain their own admission policies throughout startup.
-struct HelperDns(Arc<dyn SocketProtector>, Arc<Permission>);
+pub(super) struct HelperDns(
+    pub(super) Arc<dyn SocketProtector>,
+    pub(super) Arc<Permission>,
+);
 
 /// Denial by the platform is terminal for the round. A network change or an
 /// explicit cancellation is handled by the caller's own lifecycle policy.
@@ -24,6 +27,12 @@ pub(crate) struct Permission {
 }
 
 impl Permission {
+    pub(super) fn new(cancel: CancellationToken) -> Self {
+        Self {
+            denied: Default::default(),
+            cancel,
+        }
+    }
     fn reject(&self, current: bool) {
         if current && !self.cancel.is_cancelled() {
             self.denied

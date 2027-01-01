@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 //! Audited MASQUE transports and proxy-mode data plane.
 //!
 //! This crate intentionally contains no platform route, DNS, or TUN mutation.
