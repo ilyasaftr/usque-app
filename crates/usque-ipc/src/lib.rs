@@ -97,6 +97,9 @@ redact_local_message!(agent_v1;
     DirectEgressLease,
 );
 redact_local_message!(v1;
+    MozillaHelperGrant,
+    ConnectRequest,
+    RetryRequest,
     TunnelHostRequest,
     TunnelHostResponse,
     SetPerAppRuntimeRequest,
@@ -824,7 +827,11 @@ mod tests {
                 .continuous
         );
         assert_eq!(
-            v1::RetryRequest { continuous: true }.encode_to_vec(),
+            v1::RetryRequest {
+                continuous: true,
+                ..Default::default()
+            }
+            .encode_to_vec(),
             [8, 1]
         );
         assert!(!v1::RetryRequest::decode(&[][..]).unwrap().continuous);
@@ -1768,6 +1775,58 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(caps.encode_to_vec(), [0xb8, 4, 1]);
+    }
+
+    #[test]
+    fn mozilla_grant_is_append_only_and_redacted() {
+        use prost::Message as _;
+        let caps = crate::v1::Capabilities {
+            mozilla_helper: true,
+            ..Default::default()
+        };
+        // Field 75 varint; absent on legacy engines.
+        assert_eq!(caps.encode_to_vec(), [0xd8, 0x04, 1]);
+        assert!(
+            !crate::v1::Capabilities::decode(&[][..])
+                .unwrap()
+                .mozilla_helper
+        );
+        let grant = crate::v1::MozillaHelperGrant {
+            pass: b"secret-pass".to_vec(),
+            host: "helper.example.net".into(),
+            port: 2499,
+            country: "JP".into(),
+            expires_at_unix_ms: 1_900_000_000_000,
+        };
+        let connect = crate::v1::ConnectRequest {
+            profile_id: "p".into(),
+            mozilla_helper_grant: Some(grant.clone()),
+            ..Default::default()
+        };
+        let decoded =
+            crate::v1::ConnectRequest::decode(connect.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(decoded.mozilla_helper_grant, Some(grant.clone()));
+        assert!(
+            crate::v1::ConnectRequest::decode(&[][..])
+                .unwrap()
+                .mozilla_helper_grant
+                .is_none()
+        );
+        let retry = crate::v1::RetryRequest {
+            mozilla_helper_grant: Some(grant),
+            ..Default::default()
+        };
+        assert_eq!(
+            crate::v1::RetryRequest::decode(retry.encode_to_vec().as_slice())
+                .unwrap()
+                .mozilla_helper_grant
+                .map(|grant| grant.port),
+            Some(2499)
+        );
+        for rendered in [format!("{connect:?}"), format!("{retry:?}")] {
+            assert!(!rendered.contains("secret-pass"), "{rendered}");
+            assert!(!rendered.contains("helper.example.net"), "{rendered}");
+        }
     }
 
     #[test]

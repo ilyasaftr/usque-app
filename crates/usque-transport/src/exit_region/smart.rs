@@ -6,9 +6,12 @@ use usque_core::{EndpointPresetRegion, IpPolicy};
 
 /// The built-in IPv6 endpoint among the helpers.
 const PRESET: &str = "ipv6";
+/// Wrong-country exclusion key for the Mozilla helper.
+const MOZILLA: &str = "mozilla";
 
 enum Source {
     Preset(EndpointPresetRegion),
+    Mozilla(Arc<mozilla::MozillaGrant>),
     #[cfg(feature = "wireguard")]
     Proton(
         crate::proton_vpn::regions::Accounts,
@@ -22,6 +25,7 @@ impl Source {
     fn kind(&self) -> &'static str {
         match self {
             Self::Preset(_) => "ipv6",
+            Self::Mozilla(_) => "mozilla",
             #[cfg(feature = "wireguard")]
             Self::Proton(..) => "proton",
             Self::Gate(_) => "vpngate",
@@ -80,6 +84,14 @@ pub(super) async fn connect(
         (sources, unavailable)
     });
     let (mut sources, unavailable) = load.await.map_err(|_| RegionError::DirectoryUnavailable)?;
+    if let Some(grant) = &intent.mozilla
+        && grant.usable()
+        && !wrong.contains(MOZILLA)
+    {
+        // After the preset (inserted at 0 below), before Proton/Gate: the
+        // only source with a broker-minted, country-targeted pass.
+        sources.insert(0, Source::Mozilla(grant.clone()));
+    }
     if let Some(region) = settings.smart_preset()
         && !wrong.contains(PRESET)
         && identity.endpoint_preset_tier().is_ok()
@@ -167,6 +179,12 @@ async fn dial(
         Source::Preset(region) => {
             let result = Box::pin(attempt.run_preset(region)).await;
             (None, opened_by(result, Some(PRESET.into())))
+        }
+        Source::Mozilla(grant) => {
+            // Single-shot, preset-shaped: one grant per round. A
+            // wrong-country exit excludes it via the `wrong` set.
+            let result = Box::pin(attempt.run_mozilla(grant)).await;
+            (None, opened_by(result, Some(MOZILLA.into())))
         }
         Source::Gate(nodes) => {
             selection.candidates = nodes;

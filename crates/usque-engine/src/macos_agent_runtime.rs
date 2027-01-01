@@ -183,6 +183,13 @@ impl MacAgentRuntime {
             .map_err(io::Error::other)?
         };
         let mut plan = desktop_tunnel_plan::tunnel_plan(profile, &identity, &control, true);
+        desktop_tunnel_plan::require_region_helper_hostname_capability(
+            &plan,
+            status.region_helper_hostname_leases,
+        )
+        .map_err(|_| {
+            io::Error::other("macOS Agent does not support region-helper hostname leases")
+        })?;
         plan.defer_network_configuration = true;
         let fence = if resume {
             let previous = status

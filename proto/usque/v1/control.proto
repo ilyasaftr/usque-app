@@ -660,6 +660,11 @@ message Capabilities {
   bool warp_ipv4_only = 73;
   // VpnGateSettings.country_code selects a country instead of one server.
   bool vpn_gate_country = 74;
+  // ConnectRequest/RetryRequest may carry a MozillaHelperGrant. False for
+  // engines that predate it; clients must not send a grant to them, since
+  // an old engine would silently drop the unknown field and connect
+  // without the helper.
+  bool mozilla_helper = 75;
 }
 
 message FrontendStatus {
@@ -714,7 +719,7 @@ message RegionStatus {
   uint32 max_attempts = 4;
   // Wall-clock end of the current round.
   uint64 deadline_unix_ms = 5;
-  // ipv6, proton, vpngate, openvpn, wireguard or socks5.
+  // ipv6, mozilla, proton, vpngate, openvpn, wireguard or socks5.
   repeated string sources = 6;
   // The WARP exit country Cloudflare reported for the running session. Empty
   // until the lookup that follows admission answers.
@@ -850,14 +855,34 @@ message ListProfilesRequest {
   // is unlocked. This response never establishes identity readiness.
   bool metadata_only = 1;
 }
+// Short-lived Mozilla broker grant for one connection attempt. Memory-only:
+// never persisted in a Profile, settings, events, logs or diagnostics, and
+// never forwarded to the privileged Agent. The pass is a bearer credential
+// for the named Fastly host only.
+message MozillaHelperGrant {
+  bytes pass = 1;
+  string host = 2;
+  uint32 port = 3;
+  // ISO 3166-1 alpha-2 exit country the broker minted the pass for.
+  string country = 4;
+  uint64 expires_at_unix_ms = 5;
+}
+
 message ConnectRequest {
   string profile_id = 1;
   bool continuous = 2;
   bool background = 3;
+  // Present only when Capabilities.mozilla_helper is set and the profile
+  // selects Smart exit-region routing for the grant country. Consumed by
+  // this attempt; not retained for reconnects.
+  MozillaHelperGrant mozilla_helper_grant = 4;
 }
 message DisconnectRequest {}
 message RetryRequest {
   bool continuous = 1;
+  // A retry is a new attempt and needs a freshly minted grant; the
+  // previous grant is never reused.
+  MozillaHelperGrant mozilla_helper_grant = 2;
 }
 message UpsertProfileRequest {
   Profile profile = 1;

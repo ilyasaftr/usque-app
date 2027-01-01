@@ -2,6 +2,7 @@
 //! underlay for a helper. Only B is ever returned to the application's stack.
 pub(crate) mod check;
 pub(crate) mod direct;
+pub(crate) mod mozilla;
 mod preset;
 mod probe;
 mod race;
@@ -59,6 +60,9 @@ pub(crate) struct RegionSelection {
     manual: Option<Box<PreparedProfile>>,
     #[cfg(feature = "wireguard")]
     accounts: Option<crate::proton_vpn::regions::Accounts>,
+    /// Per-connect Mozilla broker grant. Memory-only; never persisted,
+    /// never in telemetry, dropped with the selection.
+    mozilla: Option<Arc<mozilla::MozillaGrant>>,
     check: check::ExitCheck,
 }
 
@@ -134,6 +138,7 @@ impl MasqueTlsIdentity {
                 manual,
                 #[cfg(feature = "wireguard")]
                 accounts: None,
+                mozilla: None,
                 check: Default::default(),
             },
         ))));
@@ -155,6 +160,36 @@ impl MasqueTlsIdentity {
                 root: root.into(),
                 cipher,
             });
+        }
+    }
+
+    /// Bind a per-connect Mozilla broker grant to the outer Smart intent.
+    /// Neither the temporary underlay nor the migrated carrier inherits it:
+    /// `on_route` replaces the whole selection. A grant that does not match
+    /// a Smart selection for its country is rejected, never ignored.
+    pub fn bind_mozilla_helper(&mut self, grant: mozilla::MozillaGrant) -> Result<(), RegionError> {
+        let Some(RegionRoute::Selection(selection)) = self.region.as_mut().and_then(Arc::get_mut)
+        else {
+            return Err(RegionError::MissingHelper);
+        };
+        if !selection.settings.automatic()
+            || selection.settings.country != grant.country()
+            || !grant.usable()
+        {
+            return Err(RegionError::MissingHelper);
+        }
+        selection.mozilla = Some(Arc::new(grant));
+        Ok(())
+    }
+
+    /// Hostname of the bound Mozilla grant, for the desktop tunnel plan.
+    /// Only the hostname crosses to the Agent; the pass stays here.
+    pub fn mozilla_helper_host(&self) -> Option<&str> {
+        match self.region.as_deref() {
+            Some(RegionRoute::Selection(selection)) => {
+                selection.mozilla.as_ref().map(|grant| grant.host())
+            }
+            _ => None,
         }
     }
 
@@ -511,6 +546,18 @@ impl Attempt<'_> {
                 "region helper authorization denied".into(),
             ));
         }
+        Ok(self.admit(result?))
+    }
+
+    /// Direct Mozilla attempt: no underlay carrier A, no helper profile.
+    /// Physical egress goes straight to the Fastly server and CONNECT-UDP
+    /// carries only WARP session establishment to the candidate peer.
+    async fn run_mozilla(&self, grant: Arc<mozilla::MozillaGrant>) -> Admission {
+        if !grant.usable() {
+            return Err(RegionError::HelperUnavailable.into());
+        }
+        let helper = mozilla::MozillaHelper::new(grant, self.protector.clone(), self.generation);
+        let result = self.dial_target(Helper::Mozilla(Arc::new(helper))).await;
         Ok(self.admit(result?))
     }
 

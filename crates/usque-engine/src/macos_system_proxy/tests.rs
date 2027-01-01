@@ -693,6 +693,7 @@ async fn retry_after_restart_finishes_a_cancelled_stop_without_connecting() {
     let reply = restarted
         .handle_payload(control_request::Payload::Retry(v1::RetryRequest {
             continuous: true,
+            ..Default::default()
         }))
         .await
         .unwrap();

@@ -1369,30 +1369,36 @@ impl ControlService {
                     self.snapshot_with_quality_to_proto(&snapshot),
                 )))
             }
-            control_request::Payload::Connect(request) => {
+            control_request::Payload::Connect(mut request) => {
                 let id = parse_profile_id(&request.profile_id)?;
-                let connect = async {
+                // Taken immediately; validated before any state change and
+                // threaded by value to this attempt only.
+                let grant = take_mozilla_grant(request.mozilla_helper_grant.take())?;
+                let background = request.background;
+                let continuous = request.continuous;
+                let connect = async move {
                     #[cfg(target_os = "macos")]
-                    if !request.background {
+                    if !background {
                         self.retry_macos_proxy_recovery().await?;
                     } else if let Some(error) = *self.macos_proxy_recovery_error.lock().await {
                         return Err(ControlServiceError::MacSystemProxy(error));
                     }
-                    if request.continuous {
-                        self.connect_continuously(id).await
+                    if continuous {
+                        self.connect_continuously_grant(id, grant).await
                     } else {
-                        self.connect(id).await
+                        self.connect_grant(id, grant).await
                     }
                 };
                 #[cfg(target_os = "macos")]
                 let connect =
-                    usque_platform::macos_keychain::INTERACTIVE.scope(!request.background, connect);
+                    usque_platform::macos_keychain::INTERACTIVE.scope(!background, connect);
                 let snapshot = connect.await?;
                 Ok(control_response::Payload::Status(Box::new(
                     self.snapshot_with_quality_to_proto(&snapshot),
                 )))
             }
-            control_request::Payload::Retry(request) => {
+            control_request::Payload::Retry(mut request) => {
+                let grant = take_mozilla_grant(request.mozilla_helper_grant.take())?;
                 #[cfg(target_os = "macos")]
                 self.retry_macos_proxy_recovery().await?;
                 let snapshot = if request.continuous {
@@ -1401,9 +1407,9 @@ impl ControlService {
                             "an active profile is required".to_owned(),
                         )
                     })?;
-                    self.retry_continuously(id).await?
+                    self.retry_continuously_grant(id, grant).await?
                 } else {
-                    self.retry().await?
+                    self.retry_grant(grant).await?
                 };
                 Ok(control_response::Payload::Status(Box::new(
                     self.snapshot_with_quality_to_proto(&snapshot),
@@ -2773,7 +2779,16 @@ impl ControlService {
         self.windows_recovery_notify.notify_waiters();
     }
 
+    #[cfg(test)]
     async fn connect(&self, profile_id: Uuid) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.connect_grant(profile_id, None).await
+    }
+
+    async fn connect_grant(
+        &self,
+        profile_id: Uuid,
+        grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
         self.retire_continuous_startup().await;
         let startup_cancel = self.gate_connection_request().await;
         let _mutation = self.mutation_lock.lock().await;
@@ -2788,10 +2803,13 @@ impl ControlService {
         }) {
             self.reset_exit_affinity();
         }
+        // Grant-bearing attempts never take a shortcut that would connect
+        // without the helper.
         #[cfg(target_os = "macos")]
-        if let Some(snapshot) = self
-            .replace_macos_target(profile_id, &startup_cancel)
-            .await?
+        if grant.is_none()
+            && let Some(snapshot) = self
+                .replace_macos_target(profile_id, &startup_cancel)
+                .await?
         {
             return Ok(snapshot);
         }
@@ -2799,9 +2817,10 @@ impl ControlService {
         self.prepare_macos_mode_switch(profile_id, &startup_cancel)
             .await?;
         #[cfg(any(windows, target_os = "linux"))]
-        if let Some(snapshot) = self
-            .retry_protected_target(profile_id, &startup_cancel, false)
-            .await?
+        if grant.is_none()
+            && let Some(snapshot) = self
+                .retry_protected_target(profile_id, &startup_cancel, false)
+                .await?
         {
             return Ok(snapshot);
         }
@@ -2812,7 +2831,7 @@ impl ControlService {
         #[cfg(windows)]
         let intent_generation = self.begin_windows_connection_intent(profile_id).await;
         let result = self
-            .connect_with_cancellation_locked(profile_id, startup_cancel, true)
+            .connect_with_cancellation_locked_grant(profile_id, startup_cancel, true, grant)
             .await;
         #[cfg(windows)]
         if result.is_err() {
@@ -2850,16 +2869,35 @@ impl ControlService {
         startup_cancel: tokio_util::sync::CancellationToken,
         restart_exhausted_recovery: bool,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.connect_with_cancellation_locked_grant(
+            profile_id,
+            startup_cancel,
+            restart_exhausted_recovery,
+            None,
+        )
+        .await
+    }
+
+    async fn connect_with_cancellation_locked_grant(
+        &self,
+        profile_id: Uuid,
+        startup_cancel: tokio_util::sync::CancellationToken,
+        restart_exhausted_recovery: bool,
+        grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
         if self.continuous_enabled().await && !startup_cancel.is_cancelled() {
-            return self.restart_continuously(profile_id, startup_cancel).await;
+            return self
+                .restart_continuously_grant(profile_id, startup_cancel, grant)
+                .await;
         }
-        Box::pin(self.connect_with_startup_lock(
+        Box::pin(self.connect_with_startup_lock_grant(
             profile_id,
             startup_cancel,
             restart_exhausted_recovery,
             None,
             #[cfg(target_os = "macos")]
             None,
+            grant,
         ))
         .await
     }
@@ -2871,6 +2909,28 @@ impl ControlService {
         restart_exhausted_recovery: bool,
         startup_lock: Option<tokio::sync::OwnedMutexGuard<()>>,
         #[cfg(target_os = "macos")] startup_wake: Option<&tokio::sync::Notify>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.connect_with_startup_lock_grant(
+            profile_id,
+            startup_cancel,
+            restart_exhausted_recovery,
+            startup_lock,
+            #[cfg(target_os = "macos")]
+            startup_wake,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn connect_with_startup_lock_grant(
+        &self,
+        profile_id: Uuid,
+        startup_cancel: tokio_util::sync::CancellationToken,
+        restart_exhausted_recovery: bool,
+        startup_lock: Option<tokio::sync::OwnedMutexGuard<()>>,
+        #[cfg(target_os = "macos")] startup_wake: Option<&tokio::sync::Notify>,
+        grant: Option<usque_transport::MozillaGrant>,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
         if startup_cancel.is_cancelled() {
             return Ok(self.state.lock().await.snapshot().clone());
@@ -2938,7 +2998,7 @@ impl ControlService {
         {
             let data_plane = self.data_plane.lock().await;
             if let Some(active) = data_plane.as_ref() {
-                if active.profile_id == profile_id {
+                if active.profile_id == profile_id && grant.is_none() {
                     drop(data_plane);
                     return Ok(self.status_snapshot().await);
                 }
@@ -3144,7 +3204,7 @@ impl ControlService {
         let ads_rule_revision = geo_policy.ads_revision().unwrap_or_default().to_owned();
         let ads_unavailable = profile.routing.ads_enabled && geo_policy.ads_revision().is_none();
         let selected_gate = self.prepare_gate_selection(&profile)?;
-        let identity = self.bind_region_identity(identity, &profile)?;
+        let identity = self.bind_region_identity_grant(identity, &profile, grant)?;
         if !profile.geo_direct_countries.is_empty() && !geo_policy.is_enabled() {
             let error = ControlServiceError::GeoRules(
                 "the configured GeoIP/GeoSite cache is missing or invalid".to_owned(),
@@ -3963,6 +4023,13 @@ impl ControlService {
     }
 
     async fn retry(&self) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.retry_grant(None).await
+    }
+
+    async fn retry_grant(
+        &self,
+        grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
         self.retire_continuous_startup().await;
         let startup_cancel = self.gate_connection_request().await;
         self.settings_intent.fetch_add(1, Ordering::SeqCst);
@@ -3989,22 +4056,14 @@ impl ControlService {
             ControlServiceError::InvalidRequest("an active profile is required".to_owned())
         })?;
 
-        self.retry_connection_locked(profile_id, startup_cancel)
-            .await
-    }
-
-    async fn retry_connection_locked(
-        &self,
-        profile_id: Uuid,
-        startup_cancel: tokio_util::sync::CancellationToken,
-    ) -> Result<ConnectionSnapshot, ControlServiceError> {
-        self.retry_connection_step_locked(
+        self.retry_connection_step_locked_grant(
             profile_id,
             startup_cancel,
             true,
             None,
             #[cfg(target_os = "macos")]
             None,
+            grant,
         )
         .await
     }
@@ -4014,14 +4073,39 @@ impl ControlService {
         profile_id: Uuid,
         startup_cancel: tokio_util::sync::CancellationToken,
         restart_exhausted_recovery: bool,
-        mut startup_lock: Option<tokio::sync::OwnedMutexGuard<()>>,
+        startup_lock: Option<tokio::sync::OwnedMutexGuard<()>>,
         #[cfg(target_os = "macos")] startup_wake: Option<&tokio::sync::Notify>,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.retry_connection_step_locked_grant(
+            profile_id,
+            startup_cancel,
+            restart_exhausted_recovery,
+            startup_lock,
+            #[cfg(target_os = "macos")]
+            startup_wake,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn retry_connection_step_locked_grant(
+        &self,
+        profile_id: Uuid,
+        startup_cancel: tokio_util::sync::CancellationToken,
+        restart_exhausted_recovery: bool,
+        mut startup_lock: Option<tokio::sync::OwnedMutexGuard<()>>,
+        #[cfg(target_os = "macos")] startup_wake: Option<&tokio::sync::Notify>,
+        mut grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
         self.stop_failed_gate_locked().await?;
+        // Grant-bearing retries never take a shortcut that would reconnect
+        // without the helper.
         #[cfg(target_os = "macos")]
-        if let Some(snapshot) = self
-            .replace_macos_target(profile_id, &startup_cancel)
-            .await?
+        if grant.is_none()
+            && let Some(snapshot) = self
+                .replace_macos_target(profile_id, &startup_cancel)
+                .await?
         {
             return Ok(snapshot);
         }
@@ -4029,15 +4113,16 @@ impl ControlService {
         self.prepare_macos_mode_switch(profile_id, &startup_cancel)
             .await?;
         #[cfg(any(windows, target_os = "linux"))]
-        if let Some(snapshot) = self
-            .retry_protected_target_with_lock(
-                profile_id,
-                &startup_cancel,
-                true,
-                restart_exhausted_recovery,
-                &mut startup_lock,
-            )
-            .await?
+        if grant.is_none()
+            && let Some(snapshot) = self
+                .retry_protected_target_with_lock(
+                    profile_id,
+                    &startup_cancel,
+                    true,
+                    restart_exhausted_recovery,
+                    &mut startup_lock,
+                )
+                .await?
         {
             return Ok(snapshot);
         }
@@ -4049,7 +4134,8 @@ impl ControlService {
             .await
             .as_ref()
             .filter(|active| {
-                active.profile_id == profile_id
+                grant.is_none()
+                    && active.profile_id == profile_id
                     && (active.profile.chain_enabled()
                         || active.runtime.gate_status().stage
                             == usque_core::vpngate::GateStage::Error)
@@ -4115,18 +4201,20 @@ impl ControlService {
                 // `connect_locked` detects that transaction and recreates only
                 // MASQUE plus the volatile packet session.
                 let result = if let Some(lock) = startup_lock.take() {
-                    Box::pin(self.connect_with_startup_lock(
+                    Box::pin(self.connect_with_startup_lock_grant(
                         profile_id,
                         startup_cancel,
                         restart_exhausted_recovery,
                         Some(lock),
+                        grant.take(),
                     ))
                     .await
                 } else {
-                    self.connect_with_cancellation_locked(
+                    self.connect_with_cancellation_locked_grant(
                         profile_id,
                         startup_cancel,
                         restart_exhausted_recovery,
+                        grant.take(),
                     )
                     .await
                 };
@@ -4146,20 +4234,22 @@ impl ControlService {
         }
         disconnected?;
         let result = if let Some(lock) = startup_lock.take() {
-            Box::pin(self.connect_with_startup_lock(
+            Box::pin(self.connect_with_startup_lock_grant(
                 profile_id,
                 startup_cancel,
                 restart_exhausted_recovery,
                 Some(lock),
                 #[cfg(target_os = "macos")]
                 startup_wake,
+                grant.take(),
             ))
             .await
         } else {
-            self.connect_with_cancellation_locked(
+            self.connect_with_cancellation_locked_grant(
                 profile_id,
                 startup_cancel,
                 restart_exhausted_recovery,
+                grant.take(),
             )
             .await
         };
@@ -7431,6 +7521,28 @@ impl ControlService {
     }
 }
 
+/// Convert a wire grant into the transport grant, validating at the trust
+/// boundary. The pass moves; no copy is retained here.
+fn take_mozilla_grant(
+    grant: Option<v1::MozillaHelperGrant>,
+) -> Result<Option<usque_transport::MozillaGrant>, ControlServiceError> {
+    let Some(mut grant) = grant else {
+        return Ok(None);
+    };
+    let port = u16::try_from(grant.port).map_err(|_| {
+        ControlServiceError::InvalidRequest("invalid Mozilla helper grant: port".into())
+    })?;
+    usque_transport::MozillaGrant::new(
+        std::mem::take(&mut grant.pass),
+        std::mem::take(&mut grant.host),
+        port,
+        std::mem::take(&mut grant.country),
+        grant.expires_at_unix_ms,
+    )
+    .map(Some)
+    .map_err(|error| ControlServiceError::InvalidRequest(error.to_string()))
+}
+
 fn current_capabilities() -> v1::Capabilities {
     v1::Capabilities {
         connection_scenarios: cfg!(any(windows, target_os = "macos", target_os = "linux")),
@@ -7464,6 +7576,7 @@ fn current_capabilities() -> v1::Capabilities {
         vpn_gate_pool_favorites: true,
         vpn_gate_epoch_requests: true,
         vpn_gate_country: true,
+        mozilla_helper: cfg!(any(windows, target_os = "macos", target_os = "linux")),
         max_masque_connections: u32::from(usque_core::MAX_MASQUE_CONNECTIONS),
         l4_masque_connections: true,
         max_routing_rules_per_kind: if cfg!(any(windows, target_os = "macos", target_os = "linux"))
@@ -7807,6 +7920,7 @@ mod tests {
                         profile_id: id.to_string(),
                         continuous: false,
                         background: true,
+                        ..Default::default()
                     }),
                 ))
                 .await

@@ -864,8 +864,20 @@ impl ControlService {
 
     pub(crate) fn bind_region_identity(
         &self,
+        identity: MasqueTlsIdentity,
+        profile: &usque_core::Profile,
+    ) -> Result<MasqueTlsIdentity, ControlServiceError> {
+        self.bind_region_identity_grant(identity, profile, None)
+    }
+
+    /// Grant-bearing variant: the per-connect Mozilla grant is bound to
+    /// the Smart selection here and nowhere else. It is never persisted
+    /// and never forwarded to the Agent.
+    pub(crate) fn bind_region_identity_grant(
+        &self,
         mut identity: MasqueTlsIdentity,
         profile: &usque_core::Profile,
+        grant: Option<usque_transport::MozillaGrant>,
     ) -> Result<MasqueTlsIdentity, ControlServiceError> {
         let manual = profile
             .manual_region_helper()
@@ -881,6 +893,11 @@ impl ControlService {
         ))]
         if let Some(cipher) = self.chain_cipher.clone() {
             identity.bind_smart_proton(&self.profile_dir, cipher);
+        }
+        if let Some(grant) = grant {
+            identity
+                .bind_mozilla_helper(grant)
+                .map_err(|e| ControlServiceError::Transport(e.into()))?;
         }
         Ok(identity)
     }

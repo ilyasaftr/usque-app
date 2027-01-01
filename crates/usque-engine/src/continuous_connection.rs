@@ -131,22 +131,39 @@ impl ControlService {
         &self,
         profile_id: Uuid,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
-        self.accept_continuous(profile_id, None, false).await
+        self.accept_continuous(profile_id, None, false, None).await
+    }
+
+    pub(super) async fn connect_continuously_grant(
+        &self,
+        profile_id: Uuid,
+        grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.accept_continuous(profile_id, None, false, grant).await
     }
 
     pub(super) async fn retry_continuously(
         &self,
         profile_id: Uuid,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
-        self.accept_continuous(profile_id, None, true).await
+        self.accept_continuous(profile_id, None, true, None).await
     }
 
-    pub(super) async fn restart_continuously(
+    pub(super) async fn retry_continuously_grant(
+        &self,
+        profile_id: Uuid,
+        grant: Option<usque_transport::MozillaGrant>,
+    ) -> Result<ConnectionSnapshot, ControlServiceError> {
+        self.accept_continuous(profile_id, None, true, grant).await
+    }
+
+    pub(super) async fn restart_continuously_grant(
         &self,
         profile_id: Uuid,
         cancellation: CancellationToken,
+        grant: Option<usque_transport::MozillaGrant>,
     ) -> Result<ConnectionSnapshot, ControlServiceError> {
-        self.accept_continuous(profile_id, Some(cancellation), false)
+        self.accept_continuous(profile_id, Some(cancellation), false, grant)
             .await
     }
 
@@ -155,6 +172,7 @@ impl ControlService {
         profile_id: Uuid,
         inherited: Option<CancellationToken>,
         explicit_retry: bool,
+        grant: Option<usque_transport::MozillaGrant>,
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<Output = Result<ConnectionSnapshot, ControlServiceError>>
@@ -195,6 +213,7 @@ impl ControlService {
             // Wake its carrier without retiring the worker that holds the Agent connection.
             #[cfg(target_os = "macos")]
             if explicit_retry
+                && grant.is_none()
                 && let Some(intent) = owner.as_ref()
                 && intent.is_active()
                 && intent.macos_agent_dial.upgrade().as_deref() == Some(&requested)
@@ -204,6 +223,7 @@ impl ControlService {
             }
             if inherited.is_none()
                 && !explicit_retry
+                && grant.is_none()
                 && let Some(intent) = owner.as_ref()
                 && intent.enabled
                 && intent.profile_id == requested.id
@@ -271,6 +291,10 @@ impl ControlService {
             let worker_cancel = cancellation.clone();
             let worker_wake = wake.clone();
             let weak = Arc::downgrade(&self.inner);
+            // The grant is consumed by the first attempt only and dropped
+            // (zeroized) after it. Later reconnects need a fresh grant from
+            // the GUI; the pass is never retained in the worker or intent.
+            let mut grant = grant;
             let mut new_connection = inherited.is_none();
             let mut restart_exhausted_recovery = inherited.is_none();
             let mut force_retry_once = explicit_retry;
@@ -300,6 +324,7 @@ impl ControlService {
                         }
                         let restart_exhausted = std::mem::take(&mut restart_exhausted_recovery);
                         let force_retry = std::mem::take(&mut force_retry_once);
+                        let attempt_grant = grant.take();
                         match service.stop_failed_gate_locked().await {
                             Ok(_) => {
                                 let should_retry_session = {
@@ -314,13 +339,14 @@ impl ControlService {
                                     })
                                 };
                                 if should_retry_session {
-                                    Box::pin(service.retry_connection_step_locked(
+                                    Box::pin(service.retry_connection_step_locked_grant(
                                         profile_id,
                                         worker_cancel.clone(),
                                         restart_exhausted,
                                         Some(mutation),
                                         #[cfg(target_os = "macos")]
                                         Some(&worker_wake),
+                                        attempt_grant,
                                     ))
                                     .await
                                 } else {
@@ -332,13 +358,14 @@ impl ControlService {
                                     let intent_generation =
                                         service.begin_windows_connection_intent(profile_id).await;
                                     let result = service
-                                        .connect_with_startup_lock(
+                                        .connect_with_startup_lock_grant(
                                             profile_id,
                                             worker_cancel.clone(),
                                             restart_exhausted,
                                             Some(mutation),
                                             #[cfg(target_os = "macos")]
                                             Some(&worker_wake),
+                                            attempt_grant,
                                         )
                                         .await;
                                     #[cfg(windows)]
@@ -514,7 +541,10 @@ mod tests {
         let connection = service.proton_selection.lock().unwrap().clone();
         connection.remember(account, None, "chosen");
         let token = service.gate_startup_cancel.lock().await.clone();
-        service.restart_continuously(id, token).await.unwrap();
+        service
+            .restart_continuously_grant(id, token, None)
+            .await
+            .unwrap();
         finished(&service).await;
         assert_eq!(
             service
@@ -664,7 +694,7 @@ mod tests {
         .unwrap();
         assert!(!shutdown.is_finished());
         for explicit_retry in [false, true] {
-            let next = service.accept_continuous(profile_id, None, explicit_retry);
+            let next = service.accept_continuous(profile_id, None, explicit_retry, None);
             assert!(
                 tokio::time::timeout(Duration::from_millis(50), next)
                     .await

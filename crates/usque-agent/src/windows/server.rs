@@ -1345,6 +1345,15 @@ where
                 {
                     return Err(ServiceError::DirectEgressTarget);
                 }
+            } else if plan.region_hostname().is_some() {
+                let registry = self.direct_egress.lock().await;
+                if !registry.region_candidates.get(&operation_id).is_some_and(|set| {
+                    set.generation == expected_generation
+                        && protocol == 6
+                        && set.endpoints.contains(&remote)
+                }) {
+                    return Err(ServiceError::DirectEgressTarget);
+                }
             } else if ValidatedTunnelPlan::region_helper_lan(remote.ip()) {
                 let link = usque_platform::tunnel::links()
                     .and_then(|links| usque_platform::tunnel::lan_path(&links, remote))
@@ -1605,6 +1614,45 @@ where
         let operation_id = parse_operation_id(&request.operation_id)?;
         let journal = self.state().await;
         let plan = validate_direct_context(&journal, operation_id, caller, true)?;
+        if request.region_helper {
+            if self.stopping.load(Ordering::Acquire)
+                || plan.region_hostname() != Some(request.hostname.as_str())
+            {
+                return Err(ServiceError::DirectEgressTarget);
+            }
+            validate_region_hostname_ready(&journal, request.expected_generation)?;
+            let endpoints = request
+                .candidates
+                .iter()
+                .map(|value| {
+                    value
+                        .parse::<SocketAddr>()
+                        .map_err(|_| ServiceError::DirectEgressTarget)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            if !plan.valid_region_hostname_candidates(&request.hostname, &endpoints) {
+                return Err(ServiceError::DirectEgressTarget);
+            }
+            let physical = self.physical_network_info(operation_id, caller).await?;
+            validate_expected_generation(request.expected_generation, physical.generation)?;
+            let mut registry = self.direct_egress.lock().await;
+            validate_expected_generation(
+                request.expected_generation,
+                self.physical_generation.lock().await.generation,
+            )?;
+            if endpoints.is_empty() {
+                registry.region_candidates.remove(&operation_id);
+            } else {
+                registry.region_candidates.insert(
+                    operation_id,
+                    PresetCandidates {
+                        generation: request.expected_generation,
+                        endpoints,
+                    },
+                );
+            }
+            return Ok(());
+        }
         let policy = plan
             .hostname_endpoint_policy
             .as_ref()
@@ -3297,6 +3345,28 @@ fn validate_hostname_endpoint_ready(
             .plan
             .as_ref()
             .is_none_or(|plan| plan.hostname_endpoint_policy.is_none())
+    {
+        return Err(ServiceError::DirectEgressTarget);
+    }
+    if !journal
+        .steps
+        .iter()
+        .any(|step| step.kind == MutationKind::WfpMetadata && step.state == MutationState::Applied)
+    {
+        return Err(ServiceError::DirectEgressNotReady);
+    }
+    Ok(())
+}
+
+fn validate_region_hostname_ready(
+    journal: &RecoveryJournal,
+    generation: u64,
+) -> Result<(), ServiceError> {
+    if generation == 0
+        || journal
+            .plan
+            .as_ref()
+            .is_none_or(|plan| plan.region_hostname().is_none())
     {
         return Err(ServiceError::DirectEgressTarget);
     }
@@ -5694,6 +5764,7 @@ mod tests {
                 connected_endpoint_probe_leases: false,
                 windows_application_ingress: false,
                 windows_lan_blocks: false,
+                region_helper_hostname_leases: false,
             },
         ));
         let pipe_name = format!("{AGENT_PIPE_NAME}.test-{}", Uuid::new_v4());

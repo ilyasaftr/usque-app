@@ -116,7 +116,7 @@ fn retry_preparing(socket: &Path, log_path: &Path) {
     let before = preparing_fence();
     let response = control(
         socket,
-        Payload::Retry(v1::RetryRequest { continuous: true }),
+        Payload::Retry(v1::RetryRequest { continuous: true, ..Default::default() }),
     );
     assert!(
         response.error.is_none(),
@@ -423,6 +423,7 @@ fn failed_endpoint_disconnect_and_exit() {
                 profile_id: id.to_string(),
                 continuous,
                 background: !continuous,
+                ..Default::default()
             }),
         );
         if continuous {
@@ -529,6 +530,7 @@ fn connected_peer_loss_disconnect_and_exit() {
             profile_id: id.to_string(),
             continuous: true,
             background: true,
+            ..Default::default()
         }),
     );
     assert!(response.error.is_none(), "Connect: {:?}", response.error);
@@ -632,6 +634,7 @@ fn unanswered_h3_handshake_disconnect_and_exit() {
             profile_id: id.to_string(),
             continuous: true,
             background: false,
+            ..Default::default()
         }),
     );
     assert!(response.error.is_none());
@@ -719,6 +722,7 @@ fn verify_live_tunnel(socket: &Path, id: Uuid, background: bool) -> Result<Strin
             profile_id: id.to_string(),
             continuous: true,
             background,
+            ..Default::default()
         }),
     );
     if let Some(error) = response.error {

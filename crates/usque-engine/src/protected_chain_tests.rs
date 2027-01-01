@@ -772,6 +772,7 @@ async fn continuous_retry_applies_mtu_and_hands_off_retained_account() {
             request_id: "continuous-retry-mtu".into(),
             payload: Some(v1::control_request::Payload::Retry(v1::RetryRequest {
                 continuous: true,
+                ..Default::default()
             })),
         })
         .await;
@@ -831,6 +832,7 @@ async fn continuous_retry_applies_mtu_and_hands_off_retained_account() {
             request_id: "continuous-retry-switch".into(),
             payload: Some(v1::control_request::Payload::Retry(v1::RetryRequest {
                 continuous: true,
+                ..Default::default()
             })),
         })
         .await;
@@ -895,6 +897,7 @@ async fn retrying_protected_tunnel_to_proxy_only_keeps_reconnecting_during_clean
             request_id: "retry-protected-to-proxy".into(),
             payload: Some(v1::control_request::Payload::Retry(v1::RetryRequest {
                 continuous: true,
+                ..Default::default()
             })),
         })
         .await;

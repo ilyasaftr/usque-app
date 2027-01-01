@@ -17,14 +17,48 @@ fn unicast(ip: IpAddr) -> bool {
     ip.to_canonical() == ip && (public(ip) || lan(ip)) && !usque_core::config::is_mesh_device_ip(ip)
 }
 
+pub(crate) const FASTLY_MASQUE_SUFFIX: &str = ".m1.fastly-masque.net";
+pub(crate) const FASTLY_MASQUE_PORT: u16 = 2499;
+
+fn fastly_hostname(host: &str) -> bool {
+    // canonical_public_domain lowercases/strips a trailing dot; equality
+    // therefore rejects uppercase, whitespace and trailing-dot spellings.
+    usque_core::endpoint_subscriptions::canonical_public_domain(host)
+        .is_some_and(|canonical| canonical == host)
+        && host
+            .strip_suffix(FASTLY_MASQUE_SUFFIX)
+            .is_some_and(|label| !label.is_empty() && !label.contains('.'))
+}
+
+fn valid_encrypted_dns(p: &RegionHelperPolicy) -> bool {
+    p.encrypted_dns.len() <= usque_core::config::MAX_DIRECT_DNS_BOOTSTRAP_IPS
+        && p.encrypted_dns.iter().all(|s| {
+            s.parse::<SocketAddr>().is_ok_and(|a| {
+                a.port() != 0
+                    && unicast(a.ip())
+                    && a.to_string() == *s
+                    && SocketAddr::new(a.ip(), a.port()) == a
+            })
+        })
+}
+
 fn names_possible(p: &RegionHelperPolicy) -> bool {
-    p.smart_preset.is_some()
+    !p.hostname.is_empty()
+        || p.smart_preset.is_some()
         || p.targets
             .iter()
             .any(|t| t.address.is_empty() || p.socks5 && t.address.parse().is_ok_and(public))
 }
 
 pub(super) fn valid(p: &RegionHelperPolicy) -> bool {
+    if !p.hostname.is_empty() {
+        return fastly_hostname(&p.hostname)
+            && p.targets.is_empty()
+            && p.smart_preset.is_none()
+            && !p.socks5
+            && p.protocol == 6
+            && valid_encrypted_dns(p);
+    }
     if let Some(preset) = &p.smart_preset {
         return p.targets.is_empty()
             && p.encrypted_dns.is_empty()
@@ -45,16 +79,8 @@ pub(super) fn valid(p: &RegionHelperPolicy) -> bool {
                         .parse::<IpAddr>()
                         .is_ok_and(|ip| unicast(ip) && ip.to_string() == t.address))
         })
-        && p.encrypted_dns.len() <= usque_core::config::MAX_DIRECT_DNS_BOOTSTRAP_IPS
         && (p.encrypted_dns.is_empty() || names_possible(p))
-        && p.encrypted_dns.iter().all(|s| {
-            s.parse::<SocketAddr>().is_ok_and(|a| {
-                a.port() != 0
-                    && unicast(a.ip())
-                    && a.to_string() == *s
-                    && SocketAddr::new(a.ip(), a.port()) == a
-            })
-        })
+        && valid_encrypted_dns(p)
 }
 
 impl ValidatedTunnelPlan {
@@ -76,6 +102,40 @@ impl ValidatedTunnelPlan {
         })
     }
 
+    pub(crate) fn region_hostname(&self) -> Option<&str> {
+        let policy = self.region_helper.as_ref()?;
+        (!self.vpn_chain && valid(policy) && !policy.hostname.is_empty())
+            .then_some(policy.hostname.as_str())
+    }
+
+    /// Modes whose grant additionally requires current-batch membership.
+    pub(crate) fn region_requires_candidates(&self) -> bool {
+        self.region_preset().is_some() || self.region_hostname().is_some()
+    }
+
+    pub(crate) fn valid_region_hostname_candidates(
+        &self,
+        hostname: &str,
+        endpoints: &[SocketAddr],
+    ) -> bool {
+        // Empty = clear, mirroring preset-region semantics.
+        self.region_hostname() == Some(hostname)
+            && super::HostnameEndpointPolicy {
+                hostname: hostname.into(),
+                port: FASTLY_MASQUE_PORT,
+                ipv4: true,
+                ipv6: true,
+                tcp: true,
+                udp: false,
+            }
+            .validate_candidates(endpoints)
+            .is_ok()
+            && endpoints.iter().all(|addr| {
+                !self.dns_servers.contains(&addr.ip())
+                    && *addr == SocketAddr::new(addr.ip(), addr.port())
+            })
+    }
+
     pub(crate) fn region_helper_lan(ip: IpAddr) -> bool {
         lan(ip)
     }
@@ -93,7 +153,13 @@ impl ValidatedTunnelPlan {
             return false;
         }
         // This checks the static policy. All three platform backends also
-        // require membership in the separate current DNS batch for presets.
+        // require membership in the separate current DNS batch for preset
+        // and hostname modes.
+        if !p.hostname.is_empty() {
+            return protocol == 6
+                && remote.port() == FASTLY_MASQUE_PORT
+                && public(remote.ip());
+        }
         if p.smart_preset.is_some() {
             return protocol == 17
                 && remote.is_ipv6()
@@ -149,6 +215,7 @@ mod tests {
             socks5: true,
             encrypted_dns: vec![],
             smart_preset: None,
+            hostname: String::new(),
         }
     }
 
@@ -251,5 +318,58 @@ mod tests {
         assert!(!plan.permits_region_dns(dns, 17, true));
         assert!(plan.permits_region_dns("9.9.9.9:853".parse().unwrap(), 6, false));
         assert!(!plan.permits_region_dns("9.9.9.9:853".parse().unwrap(), 17, false));
+    }
+
+    #[test]
+    fn fastly_hostname_mode_is_suffix_port_and_batch_bound() {
+        let host = "sg.m1.fastly-masque.net";
+        let mut p = RegionHelperPolicy {
+            protocol: 6,
+            hostname: host.into(),
+            ..Default::default()
+        };
+        assert!(valid(&p));
+        for bad in [
+            "m1.fastly-masque.net",
+            "a.b.m1.fastly-masque.net",
+            "SG.m1.fastly-masque.net",
+            "sg.m1.fastly-masque.net.",
+            "sg.m1.fastly-masque.net.evil.example",
+            "evil-m1.fastly-masque.net",
+        ] {
+            p.hostname = bad.into();
+            assert!(!valid(&p), "{bad}");
+        }
+        p.hostname = host.into();
+        p.protocol = 17;
+        assert!(!valid(&p));
+        p.protocol = 6;
+        p.socks5 = true;
+        assert!(!valid(&p));
+        p.socks5 = false;
+        p.targets = policy("8.8.8.8").targets;
+        assert!(!valid(&p));
+        p.targets.clear();
+
+        let mut wire = super::super::tests::valid_plan();
+        wire.region_helper = Some(p);
+        let plan = ValidatedTunnelPlan::try_from(wire.clone()).unwrap();
+        assert_eq!(plan.to_proto().region_helper, wire.region_helper);
+        assert_eq!(plan.region_hostname(), Some(host));
+        assert!(plan.region_requires_candidates());
+        let v4: SocketAddr = "151.101.1.1:2499".parse().unwrap();
+        let v6: SocketAddr = "[2a04:4e42::1]:2499".parse().unwrap();
+        assert!(plan.valid_region_hostname_candidates(host, &[v4, v6]));
+        assert!(plan.valid_region_hostname_candidates(host, &[]));
+        assert!(!plan.valid_region_hostname_candidates("jp.m1.fastly-masque.net", &[v4]));
+        for invalid in ["151.101.1.1:443", "192.168.0.1:2499", "127.0.0.1:2499"] {
+            assert!(!plan.valid_region_hostname_candidates(host, &[invalid.parse().unwrap()]));
+        }
+        assert!(plan.permits_region_helper(v4, 6));
+        assert!(!plan.permits_region_helper(v4, 17));
+        assert!(!plan.permits_region_helper("151.101.1.1:443".parse().unwrap(), 6));
+        assert!(!plan.permits_region_helper("192.168.0.1:2499".parse().unwrap(), 6));
+        assert!(plan.permits_region_dns("8.8.8.8:53".parse().unwrap(), 17, true));
+        assert!(!plan.permits_region_dns("8.8.8.8:53".parse().unwrap(), 17, false));
     }
 }

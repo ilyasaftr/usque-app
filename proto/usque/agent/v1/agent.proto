@@ -167,6 +167,9 @@ message AgentCapabilities {
   bool windows_application_ingress = 25;
   // Volatile, deny-only LAN prefixes bound to the live Windows packet pump.
   bool windows_lan_blocks = 26;
+  // Region-helper hostname policy (Agent-constrained suffix) with
+  // generation-scoped candidate batches. Absence = old Agent, fail closed.
+  bool region_helper_hostname_leases = 27;
 }
 
 enum AutomaticEndpointPool {
@@ -246,6 +249,13 @@ message RegionHelperPolicy {
   bool socks5 = 3;
   repeated string encrypted_dns = 4;
   PresetEndpointPolicy smart_preset = 5;
+  // Exact canonical hostname for a hostname-bound helper. Mutually exclusive
+  // with targets/smart_preset. The Agent accepts only its built-in
+  // suffix/protocol/port constraint (currently *.m1.fastly-masque.net,
+  // TCP/2499); candidates arrive via SetHostnameEndpointCandidatesRequest
+  // with region_helper=true. Never set a manual target as a fallback: an
+  // old Agent must reject this policy, not widen it.
+  string hostname = 6;
 }
 
 message RegionHelperTarget {
@@ -273,6 +283,8 @@ message SetHostnameEndpointCandidatesRequest {
   string hostname = 2;
   uint64 expected_generation = 3;
   repeated string candidates = 4;
+  // Separate batch even when a subscription endpoint uses the same hostname.
+  bool region_helper = 5;
 }
 
 message FinalizeTunnelRequest {
@@ -929,6 +941,7 @@ message MacosHostnameEndpointCandidates {
   MacosFence fence = 1;
   string hostname = 2;
   repeated string candidates = 3;
+  bool region_helper = 4;
 }
 message MacosAcquireProbeLease {
   MacosFence fence = 1;
@@ -1032,6 +1045,7 @@ message MacosPlatformStatus {
   bool caller_owns_transaction = 18;
   bool dynamic_hostname_endpoint_leases = 19;
   bool connected_endpoint_probe_leases = 20;
+  bool region_helper_hostname_leases = 21;
 }
 message MacosDescriptor {
   MacosFence fence = 1;

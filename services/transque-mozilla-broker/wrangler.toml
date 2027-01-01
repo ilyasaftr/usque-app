@@ -1,0 +1,26 @@
+# Transque mint-only broker. DO NOT deploy without Ilyasa's go-ahead.
+# Secrets are set with `wrangler secret put`, never in this file:
+#   MOZILLA_REFRESH_TOKEN  operator's own Mozilla account refresh token
+#   DEVICE_TOKEN_HASHES    JSON {"<device_id>": "<sha256 hex of device token>"}
+name = "transque-broker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+workers_dev = true
+# Prefer a custom domain route over workers.dev for production, e.g.:
+# routes = [{ pattern = "broker.example.com", custom_domain = true }]
+
+[vars]
+RATE_PER_MINUTE = "6"
+RATE_PER_HOUR = "30"
+GLOBAL_PER_MINUTE = "60"
+QUOTA_MIN_REMAINING_BYTES = "536870912"
+QUOTA_MIN_FRACTION = "0.02"
+SERVERLIST_TTL_SEC = "3600"
+
+[[durable_objects.bindings]]
+name = "BROKER"
+class_name = "BrokerDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BrokerDO"]

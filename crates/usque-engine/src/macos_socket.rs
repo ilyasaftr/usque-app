@@ -418,6 +418,38 @@ impl SocketProtector for MacSocketProtector {
                     fence: Some(self.fence.clone()),
                     hostname: canonical,
                     candidates: candidates.iter().map(ToString::to_string).collect(),
+                    region_helper: false,
+                },
+            ))
+            .await
+            .map_err(|e| e.to_string())?;
+        if self.physical.borrow().generation != generation {
+            return Err(STALE_GENERATION_REASON.into());
+        }
+        Ok(())
+    }
+    async fn authorize_region_hostname_candidates(
+        &self,
+        host: &str,
+        candidates: &[SocketAddr],
+        generation: u64,
+    ) -> Result<(), String> {
+        // No engine-side hostname pin: the Agent validates the host
+        // against the tunnel plan's region-helper policy.
+        let Some(canonical) = usque_core::endpoint_subscriptions::canonical_public_domain(host)
+        else {
+            return Err("invalid region helper hostname".into());
+        };
+        if generation != self.fence.network {
+            return Err(STALE_GENERATION_REASON.into());
+        }
+        self.agent
+            .empty(Operation::SetHostnameEndpointCandidates(
+                p::MacosHostnameEndpointCandidates {
+                    fence: Some(self.fence.clone()),
+                    hostname: canonical,
+                    candidates: candidates.iter().map(ToString::to_string).collect(),
+                    region_helper: true,
                 },
             ))
             .await

@@ -475,11 +475,48 @@ impl SocketProtector for WindowsVpnSocketProtector {
             .ok_or_else(|| STALE_GENERATION_REASON.to_owned())?;
         if let Err(error) = self
             .agent
-            .set_hostname_endpoint_candidates(self.operation_id, &canonical, candidates, generation)
+            .set_hostname_endpoint_candidates(self.operation_id, &canonical, candidates, generation, false)
             .await
         {
             return Err(self
                 .handle_socket_setup_error("AUTHORIZE_HOSTNAME_ENDPOINTS", error)
+                .await);
+        }
+        self.verify_generation(expected_generation, generation)
+    }
+
+    async fn authorize_region_hostname_candidates(
+        &self,
+        host: &str,
+        candidates: &[SocketAddr],
+        expected_generation: u64,
+    ) -> Result<(), String> {
+        if self.proxy_mode.load(Ordering::Acquire) {
+            return NoopSocketProtector
+                .authorize_region_hostname_candidates(host, candidates, expected_generation)
+                .await;
+        }
+        // The Agent validates the host against the tunnel plan policy.
+        let Some(canonical) = usque_core::endpoint_subscriptions::canonical_public_domain(host)
+        else {
+            return Err("invalid region helper hostname".to_owned());
+        };
+        let generation = self
+            .egress_generation(expected_generation)?
+            .ok_or_else(|| STALE_GENERATION_REASON.to_owned())?;
+        if let Err(error) = self
+            .agent
+            .set_hostname_endpoint_candidates(
+                self.operation_id,
+                &canonical,
+                candidates,
+                generation,
+                true,
+            )
+            .await
+        {
+            return Err(self
+                .handle_socket_setup_error("AUTHORIZE_REGION_HOSTNAME_ENDPOINTS", error)
                 .await);
         }
         self.verify_generation(expected_generation, generation)
@@ -1954,6 +1991,7 @@ impl WindowsVpnRuntime {
                 Ok(agent_v1::AgentPhase::Clean) => {
                     let operation_id = Uuid::new_v4();
                     let plan = tunnel_plan(profile, &identity, &registration_api, geo_enabled);
+                    validate_region_hostname_capability(&capabilities, &plan)?;
                     let lease = agent
                         .prepare(operation_id, plan, &device_lease, state.journal_generation)
                         .await?;
@@ -2716,6 +2754,9 @@ impl WindowsVpnRuntime {
         }
         if let Some(tier) = tunnel.endpoint_preset_tier() {
             crate::desktop_tunnel_plan::apply_smart_preset(&mut plan, profile, tier);
+        }
+        if let Err(error) = validate_region_hostname_capability(&capabilities, &plan) {
+            return Err((tunnel, error));
         }
         let startup_lease = match agent
             .prepare(operation_id, plan, &device_lease, state.journal_generation)
@@ -3507,6 +3548,17 @@ fn validate_automatic_endpoint_capability(
     } else {
         Ok(())
     }
+}
+
+fn validate_region_hostname_capability(
+    capabilities: &AgentCapabilities,
+    plan: &agent_v1::TunnelPlan,
+) -> Result<(), WindowsVpnError> {
+    crate::desktop_tunnel_plan::require_region_helper_hostname_capability(
+        plan,
+        capabilities.region_helper_hostname_leases,
+    )
+    .map_err(|missing| WindowsVpnError::MissingCapabilities(missing.into()))
 }
 
 fn validate_capabilities(
@@ -4361,6 +4413,7 @@ impl WindowsAgentClient {
         hostname: &str,
         candidates: &[SocketAddr],
         expected_generation: u64,
+        region_helper: bool,
     ) -> Result<(), WindowsVpnError> {
         let response = self
             .call(agent_request::Payload::SetHostnameEndpointCandidates(
@@ -4369,6 +4422,7 @@ impl WindowsAgentClient {
                     hostname: hostname.to_owned(),
                     candidates: candidates.iter().map(ToString::to_string).collect(),
                     expected_generation,
+                    region_helper,
                 },
             ))
             .await?;
@@ -6654,7 +6708,7 @@ mod tests {
             .handle(usque_ipc::v1::ControlRequest {
                 request_id: "continuous-retry-exhausted".to_owned(),
                 payload: Some(usque_ipc::v1::control_request::Payload::Retry(
-                    usque_ipc::v1::RetryRequest { continuous: true },
+                    usque_ipc::v1::RetryRequest { continuous: true, ..Default::default() },
                 )),
             })
             .await;

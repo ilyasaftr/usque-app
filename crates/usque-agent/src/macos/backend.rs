@@ -341,7 +341,19 @@ impl<R: Runner> NativeBackend<R> {
         &mut self,
         hostname: &str,
         mut candidates: Vec<SocketAddr>,
+        region_helper: bool,
     ) -> io::Result<()> {
+        if region_helper {
+            if !self.plan.as_ref().is_some_and(|plan| {
+                plan.valid_region_hostname_candidates(hostname, &candidates)
+            }) {
+                return Err(unavailable());
+            }
+            candidates.sort();
+            candidates.dedup();
+            self.region_candidates = candidates;
+            return Ok(());
+        }
         let plan = self.plan.as_ref().ok_or_else(unavailable)?;
         let policy = plan
             .hostname_endpoint_policy
@@ -520,7 +532,7 @@ impl<R: Runner> NativeBackend<R> {
             MacosSocketPurpose::BootstrapDns => network.dns.contains(&remote),
             MacosSocketPurpose::RegionHelper => {
                 plan.permits_region_helper(remote, u32::from(protocol))
-                    && (plan.region_preset().is_none() || self.region_candidates.contains(&remote))
+                    && (!plan.region_requires_candidates() || self.region_candidates.contains(&remote))
                     && (!ValidatedTunnelPlan::region_helper_lan(remote.ip())
                         || usque_platform::tunnel::links()
                             .and_then(|links| usque_platform::tunnel::lan_path(&links, remote))

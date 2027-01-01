@@ -47,6 +47,7 @@ String regionRuntimeHint(AppStrings s, UsqueProfile profile) => [
 /// Source kinds reported by the engine, named for display.
 String regionSourceLabel(String kind) => switch (kind) {
   'ipv6' => 'IPv6',
+  'mozilla' => 'Mozilla',
   'proton' => 'Proton VPN',
   'vpngate' => 'VPN Gate',
   'openvpn' => 'OpenVPN',

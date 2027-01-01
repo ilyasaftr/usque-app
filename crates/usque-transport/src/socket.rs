@@ -672,6 +672,28 @@ pub trait SocketProtector: Send + Sync {
         Ok(())
     }
 
+    /// Publishes finite candidates for the hostname-bound region helper
+    /// (Mozilla/Fastly) before any RegionHelper socket is prepared. The
+    /// Agent re-checks the hostname against the tunnel plan. Fail closed
+    /// under TUN/owned sockets: a protector without an override must never
+    /// let prepare_tcp fall through to generic egress. Proxy/no-TUN
+    /// protectors need no grant and keep working.
+    async fn authorize_region_hostname_candidates(
+        &self,
+        _host: &str,
+        _candidates: &[SocketAddr],
+        expected_generation: u64,
+    ) -> Result<(), String> {
+        if self.network_generation().unwrap_or_default() != expected_generation {
+            return Err(STALE_GENERATION_REASON.into());
+        }
+        #[cfg(not(target_os = "android"))]
+        if self.tun_direct_available() || self.requires_owned_sockets() {
+            return Err("region hostname policy unavailable".into());
+        }
+        Ok(())
+    }
+
     /// Resolves a GeoSite-selected host using the platform's selected physical
     /// DNS path. Implementations must not fall back to the tunnel resolver.
     async fn resolve_direct(&self, host: &str, port: u16) -> Result<Vec<SocketAddr>, String> {

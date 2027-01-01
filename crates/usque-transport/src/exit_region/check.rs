@@ -354,6 +354,7 @@ mod tests {
                 manual: None,
                 #[cfg(feature = "wireguard")]
                 accounts: None,
+                mozilla: None,
                 check: ExitCheck::default(),
             })));
             let telemetry = ConnectionTelemetry::default();

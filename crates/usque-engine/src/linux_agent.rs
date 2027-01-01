@@ -589,6 +589,7 @@ impl LinuxAgentClient {
         hostname: &str,
         candidates: &[std::net::SocketAddr],
         expected_generation: u64,
+        region_helper: bool,
     ) -> io::Result<()> {
         self.empty(agent_request::Payload::SetHostnameEndpointCandidates(
             agent_v1::SetHostnameEndpointCandidatesRequest {
@@ -596,6 +597,7 @@ impl LinuxAgentClient {
                 hostname: hostname.to_owned(),
                 expected_generation,
                 candidates: candidates.iter().map(ToString::to_string).collect(),
+                region_helper,
             },
         ))
         .await

@@ -106,6 +106,7 @@ impl WindowsBackend {
             connected_endpoint_probe_leases: true,
             windows_application_ingress: wfp::connection_policy::exports_available(),
             windows_lan_blocks: true,
+            region_helper_hostname_leases: true,
             linux_tun: false,
             nftables_kill_switch: false,
             unix_fd_transfer: false,

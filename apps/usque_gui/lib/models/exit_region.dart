@@ -163,6 +163,7 @@ class RegionStatus {
 
   static const kinds = {
     'ipv6',
+    'mozilla',
     'proton',
     'vpngate',
     'openvpn',

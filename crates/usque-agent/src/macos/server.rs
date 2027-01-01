@@ -316,6 +316,7 @@ impl Service {
             failure: self.failure as i32,
             dynamic_hostname_endpoint_leases: true,
             connected_endpoint_probe_leases: true,
+            region_helper_hostname_leases: true,
             ..Default::default()
         };
         let Some(state) = self.state.as_mut() else {
@@ -621,7 +622,7 @@ impl Service {
                     .as_mut()
                     .unwrap()
                     .backend_mut()
-                    .hostname_endpoint_candidates(&value.hostname, candidates)
+                    .hostname_endpoint_candidates(&value.hostname, candidates, value.region_helper)
                     .map_err(map_error)?;
             }
             Op::AcquireProbeLease(value) => {

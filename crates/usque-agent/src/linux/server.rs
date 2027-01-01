@@ -729,6 +729,7 @@ fn dispatch_inner(
                 &request.hostname,
                 request.expected_generation,
                 candidates,
+                request.region_helper,
             )?;
             Response::Empty(agent_v1::Empty {})
         }
@@ -909,6 +910,7 @@ pub fn capabilities() -> agent_v1::AgentCapabilities {
         protected_tunnel_replacement: true,
         dynamic_hostname_endpoint_leases: true,
         connected_endpoint_probe_leases: true,
+        region_helper_hostname_leases: true,
         ..Default::default()
     }
 }

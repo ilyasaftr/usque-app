@@ -534,11 +534,40 @@ impl SocketProtector for LinuxSocketProtector {
             return Err(STALE_GENERATION_REASON.into());
         }
         self.agent
-            .set_hostname_endpoint_candidates(self.operation, &canonical, candidates, generation)
+            .set_hostname_endpoint_candidates(self.operation, &canonical, candidates, generation, false)
             .await
             .map_err(|error| {
                 authorization_error(error, "hostname endpoint authorization failed")
             })?;
+        if self.network_generation() != Some(generation) {
+            return Err(STALE_GENERATION_REASON.into());
+        }
+        Ok(())
+    }
+    async fn authorize_region_hostname_candidates(
+        &self,
+        host: &str,
+        candidates: &[SocketAddr],
+        generation: u64,
+    ) -> Result<(), String> {
+        // The Agent validates the host against the tunnel plan policy.
+        let Some(canonical) = usque_core::endpoint_subscriptions::canonical_public_domain(host)
+        else {
+            return Err("invalid region helper hostname".into());
+        };
+        if self.network_generation() != Some(generation) {
+            return Err(STALE_GENERATION_REASON.into());
+        }
+        self.agent
+            .set_hostname_endpoint_candidates(
+                self.operation,
+                &canonical,
+                candidates,
+                generation,
+                true,
+            )
+            .await
+            .map_err(|error| authorization_error(error, "region hostname authorization failed"))?;
         if self.network_generation() != Some(generation) {
             return Err(STALE_GENERATION_REASON.into());
         }

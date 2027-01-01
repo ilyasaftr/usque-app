@@ -48,6 +48,10 @@ pub(super) async fn helper_country(helper: &Helper, cancel: &CancellationToken) 
             }
             (network.as_ref().clone(), v6)
         }
+        // Never probe through Mozilla: a trace would be a second
+        // destination for the pass. Helper country stays unknown; the
+        // WARP exit is verified post-admission by check::watch.
+        Helper::Mozilla(_) => return None,
         Helper::Socks(proxy) => (
             InternalNetwork::for_streams(
                 Arc::new(SocksTrace(proxy.clone())),

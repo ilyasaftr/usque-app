@@ -19,6 +19,13 @@ pub(crate) fn tunnel_plan(
     );
     plan.defer_network_configuration = profile.chain_enabled();
     plan.region_helper = direct_region_policy(profile, identity);
+    // Grant-bearing Smart (Mozilla) connect: the grant host bound into the
+    // identity is the only source. It replaces any direct/smart-preset
+    // helper policy; apply_smart_preset below never overwrites a
+    // hostname-bound policy.
+    if let Some(hostname) = identity.mozilla_helper_host() {
+        apply_fastly_region_helper(&mut plan, profile, hostname);
+    }
     if let Ok(tier) = identity.endpoint_preset_tier() {
         apply_smart_preset(&mut plan, profile, tier);
     }
@@ -53,6 +60,14 @@ pub(crate) fn apply_smart_preset(
     profile: &Profile,
     tier: usque_core::EndpointPresetTier,
 ) {
+    // Never silently replace a hostname-bound (Fastly) helper policy.
+    if plan
+        .region_helper
+        .as_ref()
+        .is_some_and(|helper| !helper.hostname.is_empty())
+    {
+        return;
+    }
     if let Some(region) = profile
         .active_region()
         .and_then(|settings| settings.smart_preset())
@@ -66,6 +81,51 @@ pub(crate) fn apply_smart_preset(
             }),
             ..Default::default()
         });
+    }
+}
+
+/// Hostname-bound Fastly region helper (Mozilla), called from
+/// `tunnel_plan` when the identity carries a grant. The Agent re-checks
+/// its built-in *.m1.fastly-masque.net / TCP/2499 constraint. Empty
+/// targets is load-bearing: an old Agent rejects this policy instead of
+/// widening it. Mutually exclusive with smart-preset/manual/chain modes;
+/// `vpn_chain` must stay false or the Agent rejects the plan.
+pub(crate) fn apply_fastly_region_helper(
+    plan: &mut agent_v1::TunnelPlan,
+    profile: &Profile,
+    hostname: &str,
+) {
+    plan.region_helper = Some(agent_v1::RegionHelperPolicy {
+        targets: Vec::new(),
+        protocol: 6,
+        socks5: false,
+        encrypted_dns: profile
+            .direct_dns
+            .bootstrap_ips
+            .iter()
+            .map(|ip| SocketAddr::new(*ip, profile.direct_dns.port).to_string())
+            .collect(),
+        smart_preset: None,
+        hostname: hostname.to_owned(),
+    });
+}
+
+pub(crate) fn plan_requires_region_helper_hostname(plan: &agent_v1::TunnelPlan) -> bool {
+    plan.region_helper
+        .as_ref()
+        .is_some_and(|helper| !helper.hostname.is_empty())
+}
+
+/// Fail closed before plan submission when the Agent lacks hostname leases.
+/// Never fall back to a manual empty-address target.
+pub(crate) fn require_region_helper_hostname_capability(
+    plan: &agent_v1::TunnelPlan,
+    available: bool,
+) -> Result<(), &'static str> {
+    if plan_requires_region_helper_hostname(plan) && !available {
+        Err("region_helper_hostname_leases")
+    } else {
+        Ok(())
     }
 }
 
@@ -109,6 +169,7 @@ fn direct_region_policy(
         protocol: if protocol.requires_udp() { 17 } else { 6 },
         socks5,
         encrypted_dns,
+        hostname: String::new(),
     })
 }
 

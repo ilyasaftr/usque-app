@@ -330,6 +330,11 @@ impl LinuxVpnRuntime {
             ))
         })?;
         let mut plan = desktop_tunnel_plan::tunnel_plan(profile, &identity, &registration, true);
+        desktop_tunnel_plan::require_region_helper_hostname_capability(
+            &plan,
+            caps.region_helper_hostname_leases,
+        )
+        .map_err(|_| error("Linux Agent does not support region-helper hostname leases"))?;
         let operation = attempt.operation;
         let mut startup = StartupGuard {
             agent: agent.clone(),
@@ -746,6 +751,11 @@ impl LinuxVpnRuntime {
         let mut plan = desktop_tunnel_plan::tunnel_plan(profile, &identity, &registration, true);
         let caps = self.agent.capabilities().await?;
         validate_capabilities(&caps, profile)?;
+        desktop_tunnel_plan::require_region_helper_hostname_capability(
+            &plan,
+            caps.region_helper_hostname_leases,
+        )
+        .map_err(|_| error("Linux Agent does not support region-helper hostname leases"))?;
         let state = self.agent.state().await?;
         self.tunnel.quiesce_final();
         if let Some(proxy) = &mut self.system_proxy {

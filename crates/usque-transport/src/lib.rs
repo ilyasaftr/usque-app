@@ -26,6 +26,7 @@ mod exit_region;
 mod feature_flags;
 mod final_dns;
 pub use exit_region::RegionError;
+pub use exit_region::mozilla::{MOZILLA_HELPER_PORT, MozillaGrant, MozillaGrantError};
 mod gate_selection;
 mod geo_direct;
 mod h2;

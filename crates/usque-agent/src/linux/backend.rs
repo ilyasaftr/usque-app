@@ -638,7 +638,21 @@ impl NativeBackend {
         hostname: &str,
         generation: u64,
         mut candidates: Vec<SocketAddr>,
+        region_helper: bool,
     ) -> io::Result<()> {
+        if region_helper {
+            if generation == 0
+                || generation != resources.network_generation
+                || !plan.valid_region_hostname_candidates(hostname, &candidates)
+            {
+                return Err(denied("invalid Linux regional hostname candidates"));
+            }
+            candidates.sort();
+            candidates.dedup();
+            self.region_candidates = candidates;
+            self.region_generation = generation;
+            return Ok(());
+        }
         let policy = plan
             .hostname_endpoint_policy
             .as_ref()
@@ -782,7 +796,7 @@ impl NativeBackend {
         let allowed = match purpose {
             9 => {
                 plan.permits_region_helper(remote, protocol)
-                    && (plan.region_preset().is_none()
+                    && (!plan.region_requires_candidates()
                         || (self.region_generation == resources.network_generation
                             && self.region_candidates.contains(&remote)))
                     && (!ValidatedTunnelPlan::region_helper_lan(remote.ip())
@@ -2101,6 +2115,7 @@ mod tests {
                 "edge.example.com",
                 42,
                 vec![target_v4, target_v6],
+                false,
             )
             .unwrap();
         assert!(
@@ -2199,7 +2214,8 @@ mod tests {
                     &resources,
                     "other.example.com",
                     42,
-                    vec![target_v4]
+                    vec![target_v4],
+                    false
                 )
                 .is_err()
         );
@@ -2210,7 +2226,8 @@ mod tests {
                     &resources,
                     "edge.example.com",
                     42,
-                    vec!["10.0.0.1:443".parse().unwrap()]
+                    vec!["10.0.0.1:443".parse().unwrap()],
+                    false
                 )
                 .is_err()
         );
