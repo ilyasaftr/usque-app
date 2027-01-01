@@ -22,10 +22,14 @@ on:
         description: Run Android per-app and routing acceptance on hosted phone and TV emulators (registers one free WARP test device per emulator)
         type: boolean
         default: false
+      macos_package:
+        description: Build only the macOS arm64 engine, Agent, and maintenance binaries on Namespace
+        type: boolean
+        default: false
 
 concurrency:
-  group: build-${{ github.event.pull_request.number || github.ref }}${{ inputs.macos_live_warp && format('-live-warp-{0}', github.sha) || inputs.macos_tun_e2e && format('-tun-e2e-{0}', github.sha) || inputs.android_per_app_e2e && format('-android-e2e-{0}', github.sha) || inputs.macos_utun && '-utun' || '' }}
-  cancel-in-progress: ${{ !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e }}
+  group: build-${{ github.event.pull_request.number || github.ref }}${{ inputs.macos_live_warp && format('-live-warp-{0}', github.sha) || inputs.macos_tun_e2e && format('-tun-e2e-{0}', github.sha) || inputs.android_per_app_e2e && format('-android-e2e-{0}', github.sha) || inputs.macos_package && format('-macos-package-{0}', github.sha) || inputs.macos_utun && '-utun' || '' }}
+  cancel-in-progress: ${{ !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && !inputs.macos_package }}
 
 permissions:
   contents: read
@@ -39,7 +43,7 @@ env:
 
 jobs:
   macos-tun-e2e:
-    if: github.event_name == 'workflow_dispatch' && (inputs.macos_tun_e2e || inputs.macos_live_warp)
+    if: github.event_name == 'workflow_dispatch' && (inputs.macos_tun_e2e || inputs.macos_live_warp) && !inputs.macos_package
     uses: ./.github/workflows/macos-tun-e2e.yml
     with:
       live_warp: ${{ inputs.macos_live_warp }}
@@ -48,14 +52,14 @@ jobs:
       actions: read
 
   android-per-app-e2e:
-    if: github.event_name == 'workflow_dispatch' && inputs.android_per_app_e2e
+    if: github.event_name == 'workflow_dispatch' && inputs.android_per_app_e2e && !inputs.macos_package
     uses: ./.github/workflows/android-e2e.yml
     permissions:
       contents: read
 
   macos-utun:
     name: Real utun (${{ matrix.arch }})
-    if: github.event_name == 'workflow_dispatch' && inputs.macos_utun
+    if: github.event_name == 'workflow_dispatch' && inputs.macos_utun && !inputs.macos_package
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -103,14 +107,118 @@ jobs:
             | tee "$RUNNER_TEMP/utun-result.txt"
           grep -Fx "test $test_name ... ok" "$RUNNER_TEMP/utun-result.txt"
 
+  macos-package:
+    name: macOS arm64 binaries package
+    if: github.event_name == 'workflow_dispatch' && inputs.macos_package
+    runs-on: namespace-profile-klawu-macos
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify native arm64 runner and install build tools
+        run: |
+          set -euo pipefail
+          sw_vers
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          missing=()
+          for tool in rustup cmake ninja; do
+            command -v "$tool" >/dev/null || missing+=("$tool")
+          done
+          if ((${#missing[@]})); then
+            brew install "${missing[@]}"
+          fi
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup target add aarch64-apple-darwin --toolchain 1.97.1
+
+      - name: Build engine and Agent release binaries
+        env:
+          CFLAGS: -mmacosx-version-min=13.0
+          CXXFLAGS: -mmacosx-version-min=13.0
+        run: |
+          set -euo pipefail
+          cargo +1.97.1 build --release --locked \
+            --target aarch64-apple-darwin \
+            -p usque-engine -p usque-agent
+
+      - name: Build Agent maintenance helper
+        run: bash tool/build_macos_agent_maintenance.sh arm64
+
+      - name: Strip, ad-hoc sign with hardened runtime, and write manifest
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/usque-macos-arm64-binaries"
+          mkdir -p "$stage"
+          install -m 0755 target/aarch64-apple-darwin/release/usque-engine "$stage/usque-engine"
+          install -m 0755 target/aarch64-apple-darwin/release/usque-agent "$stage/usque-agent"
+          install -m 0755 build/macos-agent/arm64/usque-agent-maintenance "$stage/usque-agent-maintenance"
+          for binary in usque-engine usque-agent usque-agent-maintenance; do
+            /usr/bin/lipo "$stage/$binary" -verify_arch arm64
+            strip -S -x "$stage/$binary"
+            codesign --force --sign - --options runtime --timestamp=none "$stage/$binary"
+            codesign --verify --strict "$stage/$binary"
+          done
+          python3 - "$stage" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          stage = pathlib.Path(sys.argv[1])
+          binaries = []
+          for name in ("usque-engine", "usque-agent", "usque-agent-maintenance"):
+              path = stage / name
+              detail = subprocess.run(
+                  ["codesign", "-dvvv", str(path)],
+                  capture_output=True, text=True, check=True,
+              ).stderr
+              fields = dict(
+                  line.split("=", 1) for line in detail.splitlines() if "=" in line
+              )
+              assert "runtime" in fields.get("flags", ""), f"hardened runtime missing on {name}"
+              assert fields.get("CDHash"), f"CDHash missing on {name}"
+              binaries.append({
+                  "name": name,
+                  "arch": "arm64",
+                  "size_bytes": path.stat().st_size,
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "cdhash": fields["CDHash"].strip(),
+                  "signing": "adhoc",
+                  "hardened_runtime": True,
+              })
+          manifest = {
+              "source_sha": os.environ["SOURCE_SHA"],
+              "platform": "macos",
+              "arch": "arm64",
+              "deployment_target": "13.0",
+              "binaries": binaries,
+          }
+          (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
+          cat "$stage/manifest.json"
+          (cd "$stage" && shasum -a 256 usque-engine usque-agent usque-agent-maintenance manifest.json > SHA256SUMS)
+          cat "$stage/SHA256SUMS"
+
+      - name: Upload macOS arm64 binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: usque-macos-arm64-binaries-${{ github.sha }}
+          path: ${{ runner.temp }}/usque-macos-arm64-binaries
+          if-no-files-found: error
+          retention-days: 14
+
   linux:
     name: Linux compile and packages
-    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && !inputs.macos_package && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     uses: ./.github/workflows/linux.yml
 
   windows:
     name: Windows ${{ matrix.label }} compile
-    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && !inputs.macos_package && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     permissions:
@@ -441,7 +549,7 @@ jobs:
 
   android:
     name: Android ARMv8, x64, ARMv7, and universal compile
-    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && !inputs.macos_package && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -645,7 +753,7 @@ jobs:
 
   gate:
     name: Build / gate
-    if: ${{ always() && !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    if: ${{ always() && !inputs.macos_utun && !inputs.macos_tun_e2e && !inputs.macos_live_warp && !inputs.android_per_app_e2e && !inputs.macos_package && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     needs: [windows, android, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

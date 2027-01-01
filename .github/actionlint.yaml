@@ -5,3 +5,4 @@ self-hosted-runner:
     - usque-android-device
     - usque-network-observer
     - usque-performance-lab
+    - namespace-profile-klawu-macos

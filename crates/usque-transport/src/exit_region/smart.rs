@@ -61,7 +61,14 @@ pub(super) async fn connect(
     let excluded = wrong.clone();
     #[cfg(feature = "wireguard")]
     let accounts = intent.accounts.clone();
+    // A bound grant is the whole round: the Agent plan for a grant
+    // hostname authorizes no preset, Proton or VPN Gate target, so those
+    // sources are not even loaded, let alone raced against the grant.
+    let grant_bound = intent.mozilla.is_some();
     let load = tokio::task::spawn_blocking(move || {
+        if grant_bound {
+            return (Vec::new(), false);
+        }
         let mut sources = Vec::new();
         let mut unavailable = false;
         #[cfg(feature = "wireguard")]
@@ -88,11 +95,10 @@ pub(super) async fn connect(
         && grant.usable()
         && !wrong.contains(MOZILLA)
     {
-        // After the preset (inserted at 0 below), before Proton/Gate: the
-        // only source with a broker-minted, country-targeted pass.
-        sources.insert(0, Source::Mozilla(grant.clone()));
+        sources.push(Source::Mozilla(grant.clone()));
     }
-    if let Some(region) = settings.smart_preset()
+    if !grant_bound
+        && let Some(region) = settings.smart_preset()
         && !wrong.contains(PRESET)
         && identity.endpoint_preset_tier().is_ok()
         && protector.region_ipv6_available()
@@ -105,6 +111,9 @@ pub(super) async fn connect(
             RegionError::WrongCountry
         } else if unavailable {
             RegionError::DirectoryUnavailable
+        } else if grant_bound {
+            // Bound but expired/unusable: no fallback source is authorized.
+            RegionError::HelperUnavailable
         } else {
             RegionError::NoNodes
         }

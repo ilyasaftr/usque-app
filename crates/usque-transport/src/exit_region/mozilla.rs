@@ -10,11 +10,15 @@ use bytes::{BufMut, Bytes, BytesMut};
 use std::net::{IpAddr, SocketAddr};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex, OnceCell, OwnedSemaphorePermit, Semaphore};
+use usque_core::endpoint_subscriptions::is_usable_public_endpoint_ip;
 use zeroize::Zeroizing;
 
 /// The only port a grant may name. A grant must not redirect a bearer
 /// credential to an arbitrary port.
 pub const MOZILLA_HELPER_PORT: u16 = 2499;
+/// The only hostname shape a grant may name: one label under the Fastly
+/// MASQUE suffix, matching the broker and the Agent plan constraint.
+const MOZILLA_HOST_SUFFIX: &str = ".m1.fastly-masque.net";
 const MAX_PASS_BYTES: usize = 8192;
 const MIN_REMAINING_MS: u64 = 60_000;
 const MAX_REMAINING_MS: u64 = 3_600_000;
@@ -77,7 +81,7 @@ impl MozillaGrant {
         if port != MOZILLA_HELPER_PORT {
             return Err(MozillaGrantError("port"));
         }
-        if !valid_hostname(&host) {
+        if !valid_mozilla_host(&host) {
             return Err(MozillaGrantError("host"));
         }
         if country.len() != 2 || !country.bytes().all(|byte| byte.is_ascii_uppercase()) {
@@ -138,6 +142,15 @@ fn valid_hostname(host: &str) -> bool {
                 .bytes()
                 .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
     })
+}
+
+/// Single label under `*.m1.fastly-masque.net` only. A grant must not
+/// redirect its bearer pass to an arbitrary host, however well-formed.
+fn valid_mozilla_host(host: &str) -> bool {
+    valid_hostname(host)
+        && host
+            .strip_suffix(MOZILLA_HOST_SUFFIX)
+            .is_some_and(|label| !label.is_empty() && !label.contains('.'))
 }
 
 /// Public unicast only. The anti-general-proxy lock at admission: even a
@@ -373,9 +386,14 @@ impl MozillaHelper {
                 let resolved = Box::pin(crate::split_dns::resolve_region_host(&**dns, &grant.host, grant.port))
                     .await
                     .map_err(|error| { tracing::warn!(error = %error, "Mozilla helper hostname resolution failed"); DialError::Network })?;
+                // Same public predicate the Agent validates the candidate
+                // batch with: one non-public answer would reject it whole.
                 let public: Vec<SocketAddr> = resolved
                     .into_iter()
-                    .filter(|address| address.port() == grant.port && public_peer(address.ip()))
+                    .filter(|address| {
+                        address.port() == grant.port
+                            && is_usable_public_endpoint_ip(address.ip())
+                    })
                     .collect();
                 if public.is_empty() {
                     return Err(DialError::Network);
@@ -639,31 +657,40 @@ mod tests {
     #[test]
     fn grant_validation_pins_port_host_country_and_expiry() {
         let expiry = now_unix_ms() + 601_000;
-        assert!(grant(b"pass", "helper.example.net", 2499, "JP", expiry).is_ok());
-        assert!(grant(b"", "helper.example.net", 2499, "JP", expiry).is_err());
-        assert!(grant(b"has space", "helper.example.net", 2499, "JP", expiry).is_err());
-        assert!(grant(b"pass", "helper.example.net", 443, "JP", expiry).is_err());
-        assert!(grant(b"pass", "203.0.113.1", 2499, "JP", expiry).is_err());
-        assert!(grant(b"pass", "localhost", 2499, "JP", expiry).is_err());
-        assert!(grant(b"pass", "Helper.Example.net", 2499, "JP", expiry).is_err());
-        assert!(grant(b"pass", "helper.example.net", 2499, "jp", expiry).is_err());
-        assert!(grant(b"pass", "helper.example.net", 2499, "JP", now_unix_ms()).is_err());
-        assert!(
-            grant(
-                b"pass",
-                "helper.example.net",
-                2499,
-                "JP",
-                now_unix_ms() + 7_200_000
-            )
-            .is_err()
-        );
+        let host = "wsat188.m1.fastly-masque.net";
+        assert!(grant(b"pass", host, 2499, "JP", expiry).is_ok());
+        assert!(grant(b"pass", "good-6.m1.fastly-masque.net", 2499, "JP", expiry).is_ok());
+        assert!(grant(b"", host, 2499, "JP", expiry).is_err());
+        assert!(grant(b"has space", host, 2499, "JP", expiry).is_err());
+        assert!(grant(b"pass", host, 443, "JP", expiry).is_err());
+        // Host is pinned to a single label under *.m1.fastly-masque.net.
+        for denied in [
+            "helper.example.net",
+            "m1.fastly-masque.net",
+            "a.b.m1.fastly-masque.net",
+            "wsat188.m1.fastly-masque.net.evil.example",
+            "evil-m1.fastly-masque.net",
+            "wsat188.m1.fastly-masque.net.",
+            "WSAT188.m1.fastly-masque.net",
+            "-wsat188.m1.fastly-masque.net",
+            "wsat188-.m1.fastly-masque.net",
+            "203.0.113.1",
+            "localhost",
+        ] {
+            assert!(
+                grant(b"pass", denied, 2499, "JP", expiry).is_err(),
+                "{denied}"
+            );
+        }
+        assert!(grant(b"pass", host, 2499, "jp", expiry).is_err());
+        assert!(grant(b"pass", host, 2499, "JP", now_unix_ms()).is_err());
+        assert!(grant(b"pass", host, 2499, "JP", now_unix_ms() + 7_200_000).is_err());
         let rendered = format!(
             "{:?}",
-            grant(b"secret-pass", "helper.example.net", 2499, "JP", expiry).unwrap()
+            grant(b"secret-pass", host, 2499, "JP", expiry).unwrap()
         );
         assert!(!rendered.contains("secret-pass"));
-        assert!(!rendered.contains("helper.example.net"));
+        assert!(!rendered.contains("wsat188"));
     }
 
     #[test]

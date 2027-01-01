@@ -197,11 +197,43 @@ export function parseQuotaResetMs(value: string | null, nowMs: number): number {
   return Number.isFinite(parsed) ? parsed : nowMs + 3600_000;
 }
 
+// Only Mozilla/Fastly MASQUE endpoints are eligible: exactly port 2499 and
+// a lowercase single-label host under m1.fastly-masque.net (e.g.
+// wsat188.m1.fastly-masque.net). Anything else in the server list — other
+// ports, uppercase/multi-label/bare-suffix hosts, lookalike suffixes,
+// trailing dots — is skipped, never returned to a device.
+const MASQUE_PORT = 2499;
+const MASQUE_HOST_RE =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.m1\.fastly-masque\.net$/;
+
 /**
- * Pick a server for a country code ("SG", "JP", ..., or "REC" anycast).
- * Skips quarantined servers. When a country has several records (US has a
- * current-Firefox record and a catch-all anycast record), prefer the
- * `>= version` record, then unfiltered, then the catch-all.
+ * Validate + normalize a country to an uppercase alpha-2 code. "REC"
+ * (recommended anycast) and every other non-alpha-2 value are rejected:
+ * the broker only mints for an explicit country, never anycast.
+ */
+export function normalizeCountry(country: string): string {
+  if (!/^[A-Za-z]{2}$/.test(country)) {
+    throw new BrokerError(
+      400, "bad_country", "country must be a 2-letter code (REC is not accepted)");
+  }
+  return country.toUpperCase();
+}
+
+function isEligibleServer(
+  server: { hostname: string; port: number; quarantined?: boolean },
+): boolean {
+  return !server.quarantined
+    && server.port === MASQUE_PORT
+    && typeof server.hostname === "string"
+    && MASQUE_HOST_RE.test(server.hostname);
+}
+
+/**
+ * Pick a server for an alpha-2 country code ("SG", "JP", ...; "REC" and
+ * other non-alpha-2 codes are rejected). Skips quarantined and ineligible
+ * (non-MASQUE host/port) servers. When a country has several records (US
+ * has a current-Firefox record and a catch-all anycast record), prefer
+ * the `>= version` record, then unfiltered, then the catch-all.
  * Locked countries are returned with locked=true rather than rejected:
  * pass acceptance there is a client-side fact to verify, and rejecting
  * would make the broker useless for exactly the target regions.
@@ -210,7 +242,7 @@ export function selectServer(
   records: ServerRecord[],
   country: string,
 ): { host: string; port: number; country: string; locked: boolean } {
-  const code = country.toUpperCase();
+  const code = normalizeCountry(country);
   const rank = (r: ServerRecord): number => {
     const f = r.filter_expression ?? "";
     if (f.includes(">=")) return 0;
@@ -226,8 +258,7 @@ export function selectServer(
   for (const record of candidates) {
     for (const city of record.cities ?? []) {
       for (const server of city.servers ?? []) {
-        if (server.quarantined) continue;
-        if (!server.hostname || !server.port) continue;
+        if (!isEligibleServer(server)) continue;
         return {
           host: server.hostname,
           port: server.port,
@@ -237,7 +268,7 @@ export function selectServer(
       }
     }
   }
-  throw new BrokerError(422, "country_unavailable", `all servers for ${code} are quarantined`);
+  throw new BrokerError(422, "country_unavailable", `no eligible server for ${code}`);
 }
 
 // --- Core (serialized, storage-backed) ---------------------------------------
@@ -266,12 +297,13 @@ export class BrokerCore {
   }
 
   private async mintLocked(deviceId: string, country: string): Promise<MintResult> {
-    if (!/^[A-Za-z]{2,3}$/.test(country)) {
-      throw new BrokerError(400, "bad_country", "country must be a 2-3 letter code");
-    }
+    // Reject REC / non-alpha-2 first: no breaker, rate, or upstream call,
+    // and no pass is ever minted for an invalid country.
+    const code = normalizeCountry(country);
     await this.checkBreaker();
     await this.consumeRate(deviceId);
-    const server = selectServer(await this.serverList(), country);
+    // Server eligibility is also settled before FxA/Guardian minting.
+    const server = selectServer(await this.serverList(), code);
     const accessToken = await this.accessToken();
     const pass = await this.mintPass(accessToken);
     const exp = decodeJwtExp(pass);
@@ -548,6 +580,11 @@ export default {
     }
     if (typeof country !== "string") {
       return jsonResponse({ error: "bad_request", message: "country must be a string" }, 400);
+    }
+    try {
+      normalizeCountry(country); // REC / non-alpha-2 never reaches the DO
+    } catch (e) {
+      return errorResponse(e);
     }
     const stub = env.BROKER.get(env.BROKER.idFromName("broker")); // singleton
     return stub.fetch("https://broker.internal/mint", {

@@ -2,21 +2,32 @@
 
 Cloudflare Worker that holds the operator's own Mozilla account refresh
 token server-side and mints short-lived Guardian ProxyPasses for
-authenticated devices. Devices never see a Mozilla credential; they get a
-~10-minute pass plus the Mozilla/Fastly MASQUE proxy host for a country,
-use it only to establish their WARP session, then disconnect.
+authenticated devices. Devices never see a Mozilla credential; the host
+client (app side, outside the engine) gets a ~10-minute pass plus the
+Mozilla/Fastly MASQUE proxy host for a country and supplies it to the
+engine as a per-attempt grant, used only to establish the WARP session,
+then discarded. The engine never calls this Worker and holds no device
+token.
 
-Not deployed. Deploy only on Ilyasa's go-ahead.
+Deployed 2027-01-02 at `https://transque-broker.ilyasa.workers.dev`
+(version `b8a574aa` at first deploy), one device provisioned, live mints
+for SG (locked) and JP verified HTTP 200. Redeploy or teardown only on
+Ilyasa's go-ahead. Deployed is not done: TUN-mode end-to-end through the
+grant is the target and is not yet proven (proxy-mode JP is).
 
 ## API
 
-`POST /mint` — the only operation (plus `GET /healthz`).
+`POST /mint` — the only operation (plus `GET /healthz`). The caller is the
+host client, never the engine.
 
 Headers:
 
 - `X-Device-Id: <device_id>`
 - `Authorization: Bearer <device token>` (plaintext token lives only on the
   device; the Worker stores its SHA-256 hash)
+- `User-Agent: <app user agent>` — required in practice: Cloudflare
+  rejects generic script user agents (observed: Python urllib gets error
+  1010, HTTP 403) before the Worker runs
 
 Body: `{"country": "SG"}` — 2-3 letter code from the Mozilla server list
 (`REC` = recommended anycast).
@@ -35,8 +46,20 @@ Body: `{"country": "SG"}` — 2-3 letter code from the Mozilla server list
 ```
 
 `locked: true` means Firefox offers that location only under preconditions;
-the broker still returns it (pass acceptance on locked locations must be
-verified client-side per country — SG is the known open question).
+the broker still returns it. Live mint for locked SG succeeds; pass
+acceptance in TUN mode per country is still a device-verification item.
+
+The host client turns a 200 into a grant (`pass`, `host`, `port`,
+`country`, `expires_at`) and supplies it to the engine in
+`ConnectRequest.mozilla_helper_grant` (fresh grant again on
+`RetryRequest`; never reuse one), only when the engine advertises
+`Capabilities.mozilla_helper` and the profile selects Smart exit-region
+routing for the grant country. Grant-only Smart: there is no manual
+Mozilla source, and a mismatched grant is rejected by the engine. On any
+mint error the host client supplies no grant and Smart proceeds without
+Mozilla. Engine side, the grant hostname is resolved via `RegionDns`
+under TUN and the Fastly session is HTTP/2 CONNECT-UDP (ALPN `h2`,
+TCP/2499), not HTTP/3; see `docs/TRANSQUE_MOZILLA_HELPER.md`.
 
 Errors are `{error, message}` with `Retry-After` where relevant:
 400 bad request/country, 401 bad device id/token, 422 unknown country or
@@ -112,7 +135,7 @@ from the seed and storage rotation correctly takes precedence.
 npm test          # node --test, mocked fetch/storage, no network, 9 tests
 npm run typecheck # needs npm install (typescript + workers-types)
 npm run dev       # wrangler dev (local; secrets via .dev.vars, never commit)
-npm run deploy    # only on Ilyasa's go-ahead
+npm run deploy    # redeploys the live broker; only on Ilyasa's go-ahead
 ```
 
 `BrokerCore` takes injected `{storage, fetchFn, now, config,
@@ -127,28 +150,35 @@ wrangler or a Durable Object runtime; `BrokerDO` is a thin shell over it.
   form if this ever serves anyone beyond the operator's own devices.
 - Mozilla account quota (observed 50 GiB) is shared by every device using
   this broker; the breaker protects it but cannot create more.
-- Locked-country pass acceptance and concurrent-pass behavior remain
-  device-verification items, not settled by this code.
+- Locked-country pass acceptance in TUN mode and concurrent-pass behavior
+  remain device-verification items, not settled by this code. TUN is the
+  target mode; proxy-mode success does not settle them.
+- Tailscale coexistence is unsupported for the TUN helper: disconnect
+  Tailscale before TUN use/testing. Its DNS/routes interact with the
+  physical-DNS path the engine's `RegionDns` resolution depends on.
 
 ## Operations
 
 Design, security model, branch discipline and the Mac TUN live test live in
 `docs/TRANSQUE_MOZILLA_HELPER.md`. This section is the day-to-day runbook.
 
-- **Deploy**: `npm run deploy` (wrangler) only on Ilyasa's go-ahead. Prefer
-  a custom domain route over `workers.dev` (see commented `routes` in
-  `wrangler.toml`); the broker host is the clients' TLS trust anchor.
-  After deploy, `GET /healthz` must answer and a mint with a bogus device
-  token must return 401 before any real device is provisioned.
+- **Deploy**: already deployed (see top). `npm run deploy` (wrangler)
+  redeploys the live broker, only on Ilyasa's go-ahead, and only with the
+  Namespace CI gate green on that head plus `npm test` passing. Prefer a
+  custom domain route over `workers.dev` (see commented `routes` in
+  `wrangler.toml`); the broker host is the host clients' TLS trust anchor.
+  After any redeploy, `GET /healthz` must answer and a mint with a bogus
+  device token (and an app `User-Agent`) must return 401 before real
+  devices rely on it.
 - **Secrets**: `MOZILLA_REFRESH_TOKEN` and `DEVICE_TOKEN_HASHES` via
   `wrangler secret put` only (see Secrets above). Never commit `.dev.vars`,
   never put a secret in `wrangler.toml`, never log a pass or device token.
 - **Provision / revoke a device**: generate the token on the device, add
   `device_id -> sha256 hex` to `DEVICE_TOKEN_HASHES`, re-put the secret.
   Revoke by removing the entry and re-putting. Removing every entry is the
-  kill switch: all mints refuse with 401, clients show the helper
-  unavailable, Smart falls through to other sources, established WARP
-  sessions are unaffected (the broker is setup-only).
+  kill switch: all mints refuse with 401, host clients supply no grant,
+  Smart has no Mozilla source and falls through to other sources,
+  established WARP sessions are unaffected (the broker is setup-only).
 - **Quota**: Guardian quota is 50 GiB/month shared by all devices. The
   circuit breaker opens at 512 MiB or 2% remaining (503 until
   `x-quota-reset`). Setup traffic is KBs per connect, so quota pressure
@@ -174,4 +204,6 @@ Design, security model, branch discipline and the Mac TUN live test live in
   rotated refresh token; re-deploying later needs a fresh
   `MOZILLA_REFRESH_TOKEN` secret.
 - **Tests before any deploy**: `npm test` (mocked fetch/storage, no
-  network) must pass; `npm run typecheck` after `npm install`.
+  network) must pass; `npm run typecheck` after `npm install`; and the
+  Namespace CI gate must be green on the head being deployed. Local tests
+  alone are not the gate.

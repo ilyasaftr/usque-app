@@ -252,6 +252,7 @@ impl MacAgentRuntime {
             );
             AbortOnDropHandle::new(tokio::spawn(async move {
                 let mut tick = tokio::time::interval(Duration::from_secs(1));
+                tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                 loop {
                     tokio::select! {
                         biased;

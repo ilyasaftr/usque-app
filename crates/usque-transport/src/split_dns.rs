@@ -1917,6 +1917,26 @@ pub(crate) async fn resolve_region_host(
     .await
 }
 
+/// Region-helper (Mozilla grant) candidates: public unicast only, capped
+/// per family, with no total truncation first. Truncating to a total
+/// before filtering would let a flood of one family, or non-public
+/// answers the Agent rejects as a whole batch, crowd out the other
+/// family's usable candidates. The Agent batch cap is 16 per family.
+fn region_candidates(mut addresses: Vec<SocketAddr>) -> Vec<SocketAddr> {
+    addresses.retain(|address| {
+        usque_core::endpoint_subscriptions::is_usable_public_endpoint_ip(address.ip())
+    });
+    addresses.sort();
+    addresses.dedup();
+    let (mut v4, mut v6) = (0usize, 0usize);
+    addresses.retain(|address| {
+        let count = if address.is_ipv4() { &mut v4 } else { &mut v6 };
+        *count += 1;
+        *count <= 16
+    });
+    addresses
+}
+
 async fn resolve_physical_host_with_purpose(
     protector: &dyn SocketProtector,
     host: &str,
@@ -1934,10 +1954,14 @@ async fn resolve_physical_host_with_purpose(
     let mut addresses =
         resolve_direct_addresses_with_purpose(protector, host, port, None, encrypted, purpose)
             .await?;
-    addresses.retain(|address| !address.ip().is_unspecified() && !address.ip().is_multicast());
-    addresses.sort();
-    addresses.dedup();
-    addresses.truncate(16);
+    if purpose == crate::socket::PhysicalSocketPurpose::RegionDns {
+        addresses = region_candidates(addresses);
+    } else {
+        addresses.retain(|address| !address.ip().is_unspecified() && !address.ip().is_multicast());
+        addresses.sort();
+        addresses.dedup();
+        addresses.truncate(16);
+    }
     if addresses.is_empty() {
         Err("direct_resolution_failed".into())
     } else {
@@ -2373,6 +2397,36 @@ pub(crate) fn test_cname_response(query: &[u8], targets: &[String]) -> Vec<u8> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    #[test]
+    fn region_candidates_filter_public_and_cap_per_family_before_truncation() {
+        let mut addresses: Vec<SocketAddr> = (1..=20u8)
+            .map(|last| SocketAddr::from(([162, 159, 198, last], 2499)))
+            .collect();
+        addresses.extend((1..=20u16).map(|last| {
+            SocketAddr::from((Ipv6Addr::new(0x2606, 0x4700, 0, 0, 0, 0, 0, last), 2499))
+        }));
+        // Non-public answers must neither crowd out nor poison the batch.
+        for denied in [
+            "10.0.0.1:2499",
+            "192.168.1.1:2499",
+            "198.18.0.1:2499",
+            "[::1]:2499",
+            "[fd00::1]:2499",
+            "[2001:db8::1]:2499",
+        ] {
+            addresses.push(denied.parse().unwrap());
+        }
+        addresses.push(addresses[0]);
+        let candidates = region_candidates(addresses);
+        assert_eq!(candidates.iter().filter(|a| a.is_ipv4()).count(), 16);
+        assert_eq!(candidates.iter().filter(|a| a.is_ipv6()).count(), 16);
+        assert!(
+            candidates.iter().all(|a| {
+                usque_core::endpoint_subscriptions::is_usable_public_endpoint_ip(a.ip())
+            })
+        );
+    }
+
     #[tokio::test]
     async fn private_dns_timeout_never_retries_the_shared_server() {
         use ts_netstack_smoltcp::HasChannel;
