@@ -8,8 +8,8 @@ umask 077
 engine=$1
 agent=$2
 test_binary=$3
-installed='/Library/PrivilegedHelperTools/com.usque.agent'
-journal='/Library/Application Support/Usque/Agent'
+installed='/Library/PrivilegedHelperTools/com.klawu.transque.agent'
+journal='/Library/Application Support/Transque/Agent'
 test ! -e "$installed"
 test ! -e "$journal"
 sudo -n true
@@ -19,10 +19,10 @@ fixture=$(mktemp -d /private/tmp/transque-engine-e2e.XXXXXX)
 contents="$fixture/Usque.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Helpers"
 cp "$engine" "$contents/MacOS/transque-engine"
-cp "$agent" "$contents/Helpers/usque-agent"
-maintenance="$contents/Helpers/usque-agent-maintenance"
-cp "build/macos-agent/$arch/usque-agent-maintenance" "$maintenance"
-for file in "$contents/MacOS/transque-engine" "$contents/Helpers/usque-agent" "$maintenance"; do
+cp "$agent" "$contents/Helpers/transque-agent"
+maintenance="$contents/Helpers/transque-agent-maintenance"
+cp "build/macos-agent/$arch/transque-agent-maintenance" "$maintenance"
+for file in "$contents/MacOS/transque-engine" "$contents/Helpers/transque-agent" "$maintenance"; do
   codesign --force --options runtime --sign - "$file"
 done
 
@@ -35,7 +35,7 @@ cleanup() {
   trap - EXIT
   set +e
   if [[ $daemon_started == true ]]; then
-    sudo -n launchctl bootout system/com.usque.agent || result=1
+    sudo -n launchctl bootout system/com.klawu.transque.agent || result=1
     # The deadline supervisor handles recovery after the daemon releases its lock.
   fi
   if (( result != 0 )) && [[ ${USQUE_TEST_LIVE_WARP:-} != 1 ]]; then

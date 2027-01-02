@@ -1,6 +1,6 @@
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn main() {
-    eprintln!("usque-agent is available only on Windows, Linux and macOS");
+    eprintln!("transque-agent is available only on Windows, Linux and macOS");
 }
 
 #[cfg(target_os = "macos")]
@@ -12,7 +12,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         atomic::{AtomicBool, Ordering},
     };
     #[derive(Parser)]
-    #[command(name="usque-agent",version,group(clap::ArgGroup::new("operation").required(true).args(["service","validate_only","recover_state","initialize_state","readiness"])))]
+    #[command(name="transque-agent",version,group(clap::ArgGroup::new("operation").required(true).args(["service","validate_only","recover_state","initialize_state","readiness"])))]
     struct Arguments {
         #[arg(long)]
         service: bool,
@@ -71,7 +71,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     #[derive(Parser)]
-    #[command(name = "usque-agent")]
+    #[command(name = "transque-agent")]
     struct Arguments {
         /// Serve the installed Linux Engine over the authenticated Unix socket.
         #[arg(long)]
@@ -225,7 +225,7 @@ mod windows_main {
     }
 
     #[derive(Debug, Clone, Parser)]
-    #[command(name = "usque-agent", hide = true)]
+    #[command(name = "transque-agent", hide = true)]
     struct Arguments {
         /// Run under the Windows Service Control Manager.
         #[arg(long)]
@@ -312,7 +312,7 @@ mod windows_main {
         } else {
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
-                .thread_name("usque-agent")
+                .thread_name("transque-agent")
                 .build()?;
             runtime.block_on(run_agent(
                 arguments,
@@ -727,7 +727,7 @@ mod windows_main {
             .clone();
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
-            .thread_name("usque-agent")
+            .thread_name("transque-agent")
             .build()?;
         let result = runtime.block_on(async move {
             let heartbeat = tokio::spawn(async {

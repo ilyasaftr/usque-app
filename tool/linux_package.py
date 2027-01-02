@@ -797,8 +797,12 @@ def build(args: argparse.Namespace) -> None:
         root = temporary / "root"
         payload = root / "usr/lib/usque"
         shutil.copytree(args.bundle, payload)
-        for name in ("transque-engine", "usque-agent", "usque-update"):
-            install_file(args.rust / name, payload / name, 0o755)
+        for source, name in (
+            ("transque-engine", "transque-engine"),
+            ("transque-agent", "usque-agent"),
+            ("usque-update", "usque-update"),
+        ):
+            install_file(args.rust / source, payload / name, 0o755)
         report = inspect_bundle(payload, args.architecture)
         write(
             args.output / f"linux-{args.architecture}-elf.json", json.dumps(report, indent=2) + "\n"

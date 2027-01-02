@@ -128,8 +128,8 @@ python3 tool/macos_package.py package \
   --arch arm64 --version 0.4.0 --build-number 33 \
   --app apps/usque_gui/build/macos/Build/Products/Release/Usque.app \
   --engine target/aarch64-apple-darwin/release/usque-engine \
-  --agent target/aarch64-apple-darwin/release/usque-agent \
-  --agent-maintenance build/macos-agent/arm64/usque-agent-maintenance
+  --agent target/aarch64-apple-darwin/release/transque-agent \
+  --agent-maintenance build/macos-agent/arm64/transque-agent-maintenance
 
 python3 tool/macos_package.py inspect \
   --arch arm64 --app build/macos-development/arm64/Usque.app

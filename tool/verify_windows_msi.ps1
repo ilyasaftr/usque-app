@@ -853,7 +853,7 @@ try {
     foreach ($requiredFile in @(
             "usque.exe",
             "transque-engine.exe",
-            "usque-agent.exe",
+            "transque-agent.exe",
             "usque-uninstall.exe",
             "usque-update.exe",
             "wintun.dll"

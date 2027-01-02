@@ -485,7 +485,7 @@ class DesktopEngineTransport {
         await _nativeTransport.invokeMethod<bool>('macosUseInstalledEngine') ==
             true) {
       executable =
-          '/Library/PrivilegedHelperTools/com.usque.agent/transque-engine';
+          '/Library/PrivilegedHelperTools/com.klawu.transque.agent/transque-engine';
     }
     if (Platform.isLinux && !kDebugMode) {
       executable =

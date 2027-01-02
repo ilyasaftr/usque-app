@@ -22,9 +22,13 @@ use usque_ipc::{
 };
 use uuid::Uuid;
 
-pub const SOCKET_PATH: &str = "/Library/PrivilegedHelperTools/com.usque.agent/control.sock";
-pub const ENGINE_PATH: &str = "/Library/PrivilegedHelperTools/com.usque.agent/transque-engine";
-pub(super) const INSTALL_DIRECTORY: &str = "/Library/PrivilegedHelperTools/com.usque.agent";
+pub const SERVICE_LABEL: &str = "com.klawu.transque.agent";
+pub const SOCKET_PATH: &str =
+    "/Library/PrivilegedHelperTools/com.klawu.transque.agent/control.sock";
+pub const ENGINE_PATH: &str =
+    "/Library/PrivilegedHelperTools/com.klawu.transque.agent/transque-engine";
+pub(super) const INSTALL_DIRECTORY: &str =
+    "/Library/PrivilegedHelperTools/com.klawu.transque.agent";
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const RELEASE_APPROVED: bool = true;
 
@@ -594,7 +598,7 @@ pub(super) async fn confirm_proxy_cleanup(install: &Path) -> io::Result<()> {
             let marker = trusted_file(&install.with_added_extension("clean-uninstall"))?;
             let mut contents = Vec::new();
             marker.take(64).read_to_end(&mut contents)?;
-            if contents == b"usque-clean-uninstall-v1\n" {
+            if contents == b"transque-clean-uninstall-v1\n" {
                 Ok(())
             } else {
                 Err(invalid())
@@ -918,11 +922,11 @@ mod tests {
     #[tokio::test]
     async fn a_known_proxy_lease_cannot_accept_an_absent_socket_or_user_written_uninstall_proof() {
         let dir = tempfile::tempdir().unwrap();
-        let install = dir.path().join("com.usque.agent");
+        let install = dir.path().join("com.klawu.transque.agent");
         assert!(confirm_proxy_cleanup(&install).await.is_err());
         fs::write(
             install.with_added_extension("clean-uninstall"),
-            b"usque-clean-uninstall-v1\n",
+            b"transque-clean-uninstall-v1\n",
         )
         .unwrap();
         assert!(confirm_proxy_cleanup(&install).await.is_err());

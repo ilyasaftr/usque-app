@@ -23,7 +23,9 @@ impl Program {
             Self::Route => "/sbin/route",
             Self::Netstat => "/usr/sbin/netstat",
             Self::Ifconfig => "/sbin/ifconfig",
-            Self::InstalledAgent => "/Library/PrivilegedHelperTools/com.usque.agent/usque-agent",
+            Self::InstalledAgent => {
+                "/Library/PrivilegedHelperTools/com.klawu.transque.agent/transque-agent"
+            }
         }
     }
 }

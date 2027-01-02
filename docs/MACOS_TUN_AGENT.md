@@ -223,7 +223,7 @@ is still open and prevents replacing the app, an administrator can uninstall
 the old service with the existing installed app's maintenance tool:
 
 ```sh
-sudo /Applications/Usque.app/Contents/Helpers/usque-agent-maintenance uninstall
+sudo /Applications/Usque.app/Contents/Helpers/transque-agent-maintenance uninstall
 ```
 
 Wait for a successful result, retry **Disconnect and Exit**, replace the app,
@@ -237,17 +237,17 @@ state enables both system-wide TUN and system proxy.
 
 Root-owned locations:
 
-- `/Library/PrivilegedHelperTools/com.usque.agent/`: Agent, pinned Engine, install manifest and control socket.
-- `/Library/Application Support/Usque/Agent/`: recovery and maintenance records, locks, and
+- `/Library/PrivilegedHelperTools/com.klawu.transque.agent/`: Agent, pinned Engine, install manifest and control socket.
+- `/Library/Application Support/Transque/Agent/`: recovery and maintenance records, locks, and
   `agent-panic-v1.jsonl`. launchd discards the daemon's standard error, so each panic appends
   only the Agent version, thread label and sanitized source location (at most 16 KiB, never
   the panic message). Uninstall retains it with the other recovery evidence.
-- `/Library/LaunchDaemons/com.usque.agent.plist`: LaunchDaemon definition.
+- `/Library/LaunchDaemons/com.klawu.transque.agent.plist`: LaunchDaemon definition.
 
 A GUI-independent recovery entry point is included in the installed app:
 
 ```sh
-sudo /Applications/Usque.app/Contents/Helpers/usque-agent-maintenance recover
+sudo /Applications/Usque.app/Contents/Helpers/transque-agent-maintenance recover
 ```
 
 The maintenance tool stops the daemon, runs the Agent's root-only
@@ -260,7 +260,7 @@ administrator execution. It accepts no arbitrary command, network rules or
 recovery path. Uninstall first requires successful network recovery and retains
 user profiles/Keychain and clean recovery evidence. Never delete recovery records
 or globally flush PF to make an error disappear; preserve evidence for diagnosis.
-The root-only `usque-agent --validate-only` and `--readiness` commands provide
+The root-only `transque-agent --validate-only` and `--readiness` commands provide
 non-mutating installation checks.
 
 ## Validation and release gate

@@ -270,7 +270,7 @@ jobs:
             "target/${{ matrix.rust_target }}/release/transque-engine.exe" `
             $payload
           Copy-Item `
-            "target/${{ matrix.rust_target }}/release/usque-agent.exe" `
+            "target/${{ matrix.rust_target }}/release/transque-agent.exe" `
             $payload
           Copy-Item `
             "target/${{ matrix.rust_target }}/release/usque-uninstall.exe" `

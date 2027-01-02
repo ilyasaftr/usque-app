@@ -200,7 +200,7 @@
       Guid="E8A3C869-B571-4BD6-9CB6-98179A7CA9AF">
       <File
         Id="UsqueAgentExecutable"
-        Source="!(bindpath.app)\usque-agent.exe"
+        Source="!(bindpath.app)\transque-agent.exe"
         KeyPath="yes" />
       <ServiceInstall
         Id="UsqueAgentServiceInstall"
@@ -432,7 +432,7 @@
       <Files Include="!(bindpath.app)\**" Directory="INSTALLFOLDER">
         <Exclude Files="!(bindpath.app)\usque.exe" />
         <Exclude Files="!(bindpath.app)\transque-engine.exe" />
-        <Exclude Files="!(bindpath.app)\usque-agent.exe" />
+        <Exclude Files="!(bindpath.app)\transque-agent.exe" />
         <Exclude Files="!(bindpath.app)\usque-uninstall.exe" />
         <Exclude Files="!(bindpath.app)\usque-update.exe" />
         <Exclude Files="!(bindpath.app)\wintun.dll" />

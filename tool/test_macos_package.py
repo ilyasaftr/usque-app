@@ -190,8 +190,8 @@ class MacOSPackageTests(unittest.TestCase):
                 ):
                     macos_release.check_source(packaged, "arm64", tag, build)
             self.assertFalse((packaged / "Contents/Library/SystemExtensions").exists())
-            self.assertTrue((packaged / "Contents/Helpers/usque-agent").is_file())
-            (packaged / "Contents/Helpers/usque-agent").unlink()
+            self.assertTrue((packaged / "Contents/Helpers/transque-agent").is_file())
+            (packaged / "Contents/Helpers/transque-agent").unlink()
             with self.assertRaises(ValueError):
                 macos_package.inspect_bundle(packaged, "arm64")
 

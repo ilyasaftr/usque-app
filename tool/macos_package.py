@@ -231,7 +231,7 @@ def required_files(app: Path) -> list[Path]:
         "Frameworks/FlutterMacOS.framework/FlutterMacOS",
     ]
     if info.get("UsqueAgentServiceIncluded", False):
-        names += ["Helpers/usque-agent", "Helpers/usque-agent-maintenance"]
+        names += ["Helpers/transque-agent", "Helpers/transque-agent-maintenance"]
     if info.get("UsqueNetworkPrototypeIncluded", True):
         names += ["Helpers/usque-macos-control"]
         names += [
@@ -271,7 +271,7 @@ def inspect_bundle(app: Path, architecture: str) -> list[dict]:
         for path in required
         if path.parent.name == "MacOS"
         or path.name
-        in {"usque-maintenance", "usque-macos-control", "usque-agent", "usque-agent-maintenance"}
+        in {"usque-maintenance", "usque-macos-control", "transque-agent", "transque-agent-maintenance"}
     ]
     if any(path.stat().st_mode & 0o111 != 0o111 for path in executables):
         raise ValueError("Required macOS program does not have executable permissions")
@@ -296,7 +296,7 @@ def inspect_bundle(app: Path, architecture: str) -> list[dict]:
     ]
     by_path = {report["path"]: report for report in reports}
     engine_enabled = by_path["Contents/MacOS/transque-engine"].get("test_tun_enabled", False)
-    agent_enabled = by_path.get("Contents/Helpers/usque-agent", {}).get("test_tun_enabled", False)
+    agent_enabled = by_path.get("Contents/Helpers/transque-agent", {}).get("test_tun_enabled", False)
     if engine_enabled and info.get("UsqueAgentServiceIncluded") is not True:
         raise ValueError("A TUN test package requires the installable macOS Agent service")
     if (
@@ -360,7 +360,7 @@ def sign_app(app: Path, signer: str, keychain: Path | None) -> None:
             options += ["--identifier", IDENTIFIER + ".macos-control"]
         if path.name == "usque-maintenance":
             options += ["--identifier", IDENTIFIER + ".macos-maintenance"]
-        if path.name in {"transque-engine", "usque-agent", "usque-agent-maintenance"}:
+        if path.name in {"transque-engine", "transque-agent", "transque-agent-maintenance"}:
             options += ["--options", "runtime", "--identifier", IDENTIFIER + "." + path.name]
         run([*arguments, *options, path])
     for bundle in sorted(bundles, key=lambda path: len(path.parts), reverse=True):
@@ -407,8 +407,8 @@ def assemble_app(
     if agent is None and prototype is None:
         raise ValueError("Package requires its native backend")
     for source_binary, name in [
-        (agent, "usque-agent"),
-        (agent_maintenance, "usque-agent-maintenance"),
+        (agent, "transque-agent"),
+        (agent_maintenance, "transque-agent-maintenance"),
     ]:
         if source_binary is not None:
             inspect_macho(source_binary, architecture)
@@ -476,12 +476,12 @@ def development_manifest(app: Path, architecture: str, version: str, machos: lis
             if (app / "Contents/Helpers/usque-macos-control").is_file()
             else "separate_experiment",
             "system_proxy": "installed_agent_loopback_http_https"
-            if (app / "Contents/Helpers/usque-agent").is_file()
+            if (app / "Contents/Helpers/transque-agent").is_file()
             else "agent_required",
             "root_agent": "included_tun_test_enabled"
             if test_tun
             else "included_release_approved"
-            if (app / "Contents/Helpers/usque-agent").is_file()
+            if (app / "Contents/Helpers/transque-agent").is_file()
             else "not_included",
             "proton_guest_registration": "unavailable_on_macos",
             "atomic_update": (
@@ -669,7 +669,7 @@ def build(
             cwd=ROOT,
             env=env,
         )
-        for helper in ("transque-engine", "usque-agent"):
+        for helper in ("transque-engine", "transque-agent"):
             built = inspect_macho(ROOT / f"target/{target}/release/{helper}", architecture)
             if built.get("test_tun_enabled", False) != test_tun:
                 raise ValueError(f"Compiled TUN mode differs from requested mode in {helper}")
@@ -704,8 +704,8 @@ def build(
             version,
             build_number,
             create_dmg=create_dmg,
-            agent=ROOT / f"target/{target}/release/usque-agent",
-            agent_maintenance=ROOT / f"build/macos-agent/{architecture}/usque-agent-maintenance",
+            agent=ROOT / f"target/{target}/release/transque-agent",
+            agent_maintenance=ROOT / f"build/macos-agent/{architecture}/transque-agent-maintenance",
         )
 
 

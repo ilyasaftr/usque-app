@@ -22,7 +22,7 @@ use usque_ipc::{
 use usque_platform::SecretRecord;
 use uuid::Uuid;
 
-const ENGINE: &str = "/Library/PrivilegedHelperTools/com.usque.agent/transque-engine";
+const ENGINE: &str = "/Library/PrivilegedHelperTools/com.klawu.transque.agent/transque-engine";
 const SERVICE: &str = "io.github.georgexie2333.usque.identity";
 
 fn control(socket: &Path, payload: Payload) -> v1::ControlResponse {
@@ -94,7 +94,7 @@ fn preparing_fence() -> serde_json::Value {
         .args([
             "-n",
             "/bin/cat",
-            "/Library/Application Support/Usque/Agent/network.json",
+            "/Library/Application Support/Transque/Agent/network.json",
         ])
         .output()
         .unwrap();
@@ -116,7 +116,10 @@ fn retry_preparing(socket: &Path, log_path: &Path) {
     let before = preparing_fence();
     let response = control(
         socket,
-        Payload::Retry(v1::RetryRequest { continuous: true, ..Default::default() }),
+        Payload::Retry(v1::RetryRequest {
+            continuous: true,
+            ..Default::default()
+        }),
     );
     assert!(
         response.error.is_none(),

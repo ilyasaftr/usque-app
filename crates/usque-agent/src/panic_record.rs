@@ -113,7 +113,7 @@ mod tests {
     fn records_only_the_sanitized_location_thread_and_version() {
         let directory = tempfile::tempdir().unwrap();
         let location = Location::caller();
-        append(directory.path(), location, Some("usque-agent")).unwrap();
+        append(directory.path(), location, Some("transque-agent")).unwrap();
         append(directory.path(), location, Some("user supplied name")).unwrap();
 
         let records = records(directory.path());
@@ -134,7 +134,7 @@ mod tests {
         );
         assert_eq!(first["source"], "crates/usque-agent/src/panic_record.rs");
         assert_eq!(first["line"], location.line());
-        assert_eq!(first["thread"], "usque-agent");
+        assert_eq!(first["thread"], "transque-agent");
         assert_eq!(first["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(records[1]["thread"], "other");
     }

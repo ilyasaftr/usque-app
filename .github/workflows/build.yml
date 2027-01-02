@@ -158,9 +158,9 @@ jobs:
           stage="$RUNNER_TEMP/transque-engine-macos-arm64-binaries"
           mkdir -p "$stage"
           install -m 0755 target/aarch64-apple-darwin/release/transque-engine "$stage/transque-engine"
-          install -m 0755 target/aarch64-apple-darwin/release/usque-agent "$stage/usque-agent"
-          install -m 0755 build/macos-agent/arm64/usque-agent-maintenance "$stage/usque-agent-maintenance"
-          for binary in transque-engine usque-agent usque-agent-maintenance; do
+          install -m 0755 target/aarch64-apple-darwin/release/transque-agent "$stage/transque-agent"
+          install -m 0755 build/macos-agent/arm64/transque-agent-maintenance "$stage/transque-agent-maintenance"
+          for binary in transque-engine transque-agent transque-agent-maintenance; do
             /usr/bin/lipo "$stage/$binary" -verify_arch arm64
             strip -S -x "$stage/$binary"
             codesign --force --sign - --options runtime --timestamp=none "$stage/$binary"
@@ -170,7 +170,7 @@ jobs:
           import hashlib, json, os, pathlib, re, subprocess, sys
           stage = pathlib.Path(sys.argv[1])
           binaries = []
-          for name in ("transque-engine", "usque-agent", "usque-agent-maintenance"):
+          for name in ("transque-engine", "transque-agent", "transque-agent-maintenance"):
               path = stage / name
               detail = subprocess.run(
                   ["codesign", "-dvvv", str(path)],
@@ -199,7 +199,7 @@ jobs:
           (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           PY
           cat "$stage/manifest.json"
-          (cd "$stage" && shasum -a 256 transque-engine usque-agent usque-agent-maintenance manifest.json > SHA256SUMS)
+          (cd "$stage" && shasum -a 256 transque-engine transque-agent transque-agent-maintenance manifest.json > SHA256SUMS)
           cat "$stage/SHA256SUMS"
 
       - name: Upload macOS arm64 binaries
@@ -501,7 +501,7 @@ jobs:
             "target/${{ matrix.rust_target }}/release/transque-engine.exe" `
             $directory
           Copy-Item `
-            "target/${{ matrix.rust_target }}/release/usque-agent.exe" `
+            "target/${{ matrix.rust_target }}/release/transque-agent.exe" `
             $directory
           Copy-Item `
             "target/${{ matrix.rust_target }}/release/usque-uninstall.exe" `
@@ -515,7 +515,7 @@ jobs:
           $required = @(
             "usque.exe"
             "transque-engine.exe"
-            "usque-agent.exe"
+            "transque-agent.exe"
             "usque-uninstall.exe"
             "usque-update.exe"
             "wintun.dll"

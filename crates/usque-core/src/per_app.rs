@@ -244,7 +244,7 @@ pub fn is_reserved_windows_executable(file_name: &str) -> bool {
             | "javaw.exe"
             | "bash.exe"
             | "msedgewebview2.exe"
-            | "usque-agent.exe"
+            | "transque-agent.exe"
             | "transque-engine.exe"
             | "usque.exe"
     ) || name.starts_with("python")

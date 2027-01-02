@@ -1,12 +1,16 @@
 [package]
 name = "usque-agent"
-description = "Least-privilege desktop service for Usque network state"
+description = "Least-privilege desktop service for Transque network state"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 build = "build.rs"
+
+[[bin]]
+name = "transque-agent"
+path = "src/main.rs"
 
 [features]
 macos-test-tun = []

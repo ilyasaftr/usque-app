@@ -39,9 +39,9 @@ func maintainAgent(_ operation: AgentOperation, backend: AgentMaintenanceBackend
   }
 }
 
-let agentRoot = URL(fileURLWithPath: "/Library/PrivilegedHelperTools/com.usque.agent", isDirectory: true)
-let agentState = URL(fileURLWithPath: "/Library/Application Support/Usque/Agent", isDirectory: true)
-let daemonPlist = URL(fileURLWithPath: "/Library/LaunchDaemons/com.usque.agent.plist")
+let agentRoot = URL(fileURLWithPath: "/Library/PrivilegedHelperTools/com.klawu.transque.agent", isDirectory: true)
+let agentState = URL(fileURLWithPath: "/Library/Application Support/Transque/Agent", isDirectory: true)
+let daemonPlist = URL(fileURLWithPath: "/Library/LaunchDaemons/com.klawu.transque.agent.plist")
 private let fm = FileManager.default
 private func fail() -> AgentMaintenanceError { .invalidInstallation }
 
@@ -243,12 +243,9 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
   deinit { if lockFD >= 0 { close(lockFD) } }
   private func identity(_ directory: URL) throws -> String {
     try checkRootPath(directory, directory: true)
-    // Candidate installs always use transque-engine. A previous stock
-    // install may still carry usque-engine; recognize it only so its
-    // identity can be verified and rolled back during replacement.
-    let engine = fm.fileExists(atPath: directory.appendingPathComponent("transque-engine").path)
-      ? "transque-engine" : "usque-engine"
-    return try [engine, "usque-agent", "install.json"].map { try hash(directory.appendingPathComponent($0)) }.joined(separator: ":")
+    // The Transque service root is separate from stock Usque; only
+    // Transque binaries are ever recognized or rolled back here.
+    return try ["transque-engine", "transque-agent", "install.json"].map { try hash(directory.appendingPathComponent($0)) }.joined(separator: ":")
   }
   func prepare() throws {
     guard !fm.fileExists(atPath: next.path), !fm.fileExists(atPath: previous.path) else { throw AgentMaintenanceError.recoveryIncomplete }
@@ -258,10 +255,10 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
     try ensureRootDirectory(next, mode: 0o755)
     do {
       try copyPinned(contents.appendingPathComponent("MacOS/transque-engine"), to: next.appendingPathComponent("transque-engine"))
-      try copyPinned(contents.appendingPathComponent("Helpers/usque-agent"), to: next.appendingPathComponent("usque-agent"))
+      try copyPinned(contents.appendingPathComponent("Helpers/transque-agent"), to: next.appendingPathComponent("transque-agent"))
       let engine = next.appendingPathComponent("transque-engine")
       let cdhash = try verifyCode(engine, hardened: true)
-      _ = try verifyCode(next.appendingPathComponent("usque-agent"), hardened: true)
+      _ = try verifyCode(next.appendingPathComponent("transque-agent"), hardened: true)
       let output = try agentCommand(engine.path, ["--macos-agent-build-info"])
       guard let data = output.data(using: .utf8), let build = try JSONSerialization.jsonObject(with: data) as? [String: Any],
         let version = build["version"] as? String, let architecture = build["architecture"] as? String,
@@ -281,14 +278,14 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
     } else {
       guard !fm.fileExists(atPath: agentRoot.path) else { throw fail() }
     }
-    try stopAndRecover(initializingCandidate: false, preparedAgent: next.appendingPathComponent("usque-agent"))
+    try stopAndRecover(initializingCandidate: false, preparedAgent: next.appendingPathComponent("transque-agent"))
   }
   private func stopAndRecover(initializingCandidate: Bool, preparedAgent: URL? = nil) throws {
-    if (try? agentCommand("/bin/launchctl", ["print", "system/com.usque.agent"])) != nil {
-      try agentCommand("/bin/launchctl", ["bootout", "system/com.usque.agent"])
+    if (try? agentCommand("/bin/launchctl", ["print", "system/com.klawu.transque.agent"])) != nil {
+      try agentCommand("/bin/launchctl", ["bootout", "system/com.klawu.transque.agent"])
     }
     if fm.fileExists(atPath: agentRoot.path) {
-      let installed = agentRoot.appendingPathComponent("usque-agent")
+      let installed = agentRoot.appendingPathComponent("transque-agent")
       try checkRootPath(installed, directory: false)
       // Older installations may have their own journal schema. Give them
       // one attempt. A verified staged fix can then recover the same records
@@ -324,10 +321,10 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
     if fm.fileExists(atPath: agentRoot.path) { try moveDurably(agentRoot, previous) }
     try moveDurably(next, agentRoot)
     evidence.phase = .initializing; try save(evidence)
-    let agent = agentRoot.appendingPathComponent("usque-agent").path
+    let agent = agentRoot.appendingPathComponent("transque-agent").path
     try agentCommand(agent, ["--initialize-state"])
     try agentCommand(agent, ["--validate-only"])
-    let plist: [String: Any] = ["Label": "com.usque.agent", "ProgramArguments": [agent, "--service"], "RunAtLoad": true, "KeepAlive": true, "UserName": "root", "GroupName": "wheel", "Umask": 0o077, "ProcessType": "Interactive", "ThrottleInterval": 5]
+    let plist: [String: Any] = ["Label": "com.klawu.transque.agent", "ProgramArguments": [agent, "--service"], "RunAtLoad": true, "KeepAlive": true, "UserName": "root", "GroupName": "wheel", "Umask": 0o077, "ProcessType": "Interactive", "ThrottleInterval": 5]
     evidence.appliedPlist = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     try save(evidence)
     try durable(evidence.appliedPlist!, at: daemonPlist, mode: 0o644)
@@ -337,7 +334,7 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
   private func startDaemonIfInstalled() throws -> Bool {
     guard fm.fileExists(atPath: daemonPlist.path), fm.fileExists(atPath: agentRoot.path) else { return false }
     try checkRootPath(daemonPlist, directory: false)
-    if (try? agentCommand("/bin/launchctl", ["print", "system/com.usque.agent"])) == nil {
+    if (try? agentCommand("/bin/launchctl", ["print", "system/com.klawu.transque.agent"])) == nil {
       try agentCommand("/bin/launchctl", ["bootstrap", "system", daemonPlist.path])
     }
     return true
@@ -346,7 +343,7 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
     guard try startDaemonIfInstalled() else { return }
     let deadline = Date().addingTimeInterval(15)
     while true {
-      if (try? agentCommand(agentRoot.appendingPathComponent("usque-agent").path, ["--readiness"])) != nil { break }
+      if (try? agentCommand(agentRoot.appendingPathComponent("transque-agent").path, ["--readiness"])) != nil { break }
       guard Date() < deadline else { throw AgentMaintenanceError.recoveryIncomplete }
       Thread.sleep(forTimeInterval: 0.1)
     }
@@ -401,7 +398,7 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
       _ = try identity(agentRoot)
       // stopAndRecover has acknowledged restoration. Publish proof before
       // deleting the only executable a stale Engine could otherwise query.
-      try durable(Data("usque-clean-uninstall-v1\n".utf8), at: agentRoot.appendingPathExtension("clean-uninstall"), mode: 0o644)
+      try durable(Data("transque-clean-uninstall-v1\n".utf8), at: agentRoot.appendingPathExtension("clean-uninstall"), mode: 0o644)
       try removeDurably(agentRoot)
     }
     if fm.fileExists(atPath: daemonPlist.path) { try checkRootPath(daemonPlist, directory: false); try removeDurably(daemonPlist) }

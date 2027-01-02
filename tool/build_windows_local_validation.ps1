@@ -59,7 +59,7 @@ try {
         Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-engine.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
-        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-agent.exe"
+        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-agent.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
         Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-uninstall.exe"

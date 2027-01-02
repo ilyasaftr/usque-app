@@ -164,7 +164,7 @@ $appRoot = Resolve-ExistingDirectory -Path $AppDirectory -Description "Applicati
 $requiredFiles = @(
     "usque.exe",
     "transque-engine.exe",
-    "usque-agent.exe",
+    "transque-agent.exe",
     "usque-uninstall.exe",
     "usque-update.exe",
     "wintun.dll"
@@ -228,7 +228,7 @@ $outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $displayVersion = $Version.TrimStart("v")
 $msiVersion = & (Join-Path $PSScriptRoot "convert_to_msi_version.ps1") `
     -SemVer $Version
-$agentPath = Join-Path $appRoot "usque-agent.exe"
+$agentPath = Join-Path $appRoot "transque-agent.exe"
 $agentVersionInfo = (Get-Item -LiteralPath $agentPath).VersionInfo
 $agentFileVersion = if ([string]::IsNullOrWhiteSpace($agentVersionInfo.FileVersion)) {
     $null
