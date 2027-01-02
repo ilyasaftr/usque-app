@@ -176,7 +176,7 @@ jobs:
                   ["codesign", "-dvvv", str(path)],
                   capture_output=True, text=True, check=True,
               ).stderr
-              flags = re.search(r"flags=0x[0-9a-fA-F]+\(([^)]*)\)", detail)
+              flags = re.search(r"\bflags=0x[0-9a-fA-F]+\(([^)]*)\)", detail)
               assert flags and "runtime" in flags.group(1).split(","), f"hardened runtime missing on {name}"
               cdhash = re.search(r"^CDHash=([0-9a-fA-F]+)$", detail, re.MULTILINE)
               assert cdhash, f"CDHash missing on {name}"
