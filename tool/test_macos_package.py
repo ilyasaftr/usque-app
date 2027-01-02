@@ -30,7 +30,7 @@ def macho(
             "<II16sQQQQIIII", 0x19, 152, b"__TEXT", 0, pos + 1, 0, pos + 1, 5, 5, 1, 0
         )
         command += struct.pack(
-            "<16s16sQQ8I", b"__usque_tun", b"__TEXT", pos, 1, pos, 0, 0, 0, 0, 0, 0, 0
+            "<16s16sQQ8I", b"__transque_tun", b"__TEXT", pos, 1, pos, 0, 0, 0, 0, 0, 0, 0
         )
         commands += 1
         payload = b"\x01"
@@ -73,7 +73,7 @@ def symlink_fixture(link: Path, target: str | Path, *, directory: bool = False) 
 
 def flutter_fixture(app: Path, architecture="arm64") -> None:
     for relative in (
-        "MacOS/Usque",
+        "MacOS/Transque",
         "Frameworks/App.framework/Versions/A/App",
         "Frameworks/FlutterMacOS.framework/Versions/A/FlutterMacOS",
     ):
@@ -89,7 +89,7 @@ def flutter_fixture(app: Path, architecture="arm64") -> None:
 
 
 def prototype_fixture(app: Path, architecture="arm64") -> None:
-    write(app / "Contents/MacOS/usque-macos-control", macho(architecture))
+    write(app / "Contents/MacOS/transque-macos-control", macho(architecture))
     for suffix, name in macos_package.PROVIDERS.items():
         path = app / (
             f"Contents/Library/SystemExtensions/{macos_package.IDENTIFIER}."
@@ -139,7 +139,7 @@ class MacOSPackageTests(unittest.TestCase):
                 events = []
                 signed = sign("arm64", hashlib.sha256(leaf).hexdigest())
                 self.assertEqual(events, ["--force", "--verify", "--display"])
-                self.assertEqual(signed.name, "usque-connector-macos-arm64")
+                self.assertEqual(signed.name, "transque-connector-macos-arm64")
                 self.assertEqual(signed.read_bytes(), source.read_bytes())
                 signed.unlink()
                 for arch, fingerprint in (("arm64", "f" * 64), ("x86_64", "f" * 64)):
@@ -178,10 +178,10 @@ class MacOSPackageTests(unittest.TestCase):
             info = plistlib.loads((packaged / "Contents/Info.plist").read_bytes())
             self.assertEqual(info["CFBundleShortVersionString"], "0.3.6")
             self.assertEqual(info["CFBundleVersion"], "32")
-            self.assertEqual(info["UsqueReleaseVersion"], "0.3.6-beta.1")
+            self.assertEqual(info["TransqueReleaseVersion"], "0.3.6-beta.1")
             self.assertEqual(
                 macos_release.check_source(packaged, "arm64", "v0.3.6-beta.1", "32"),
-                "usque-v0.3.6-beta.1-macos-arm64.dmg",
+                "transque-v0.3.6-beta.1-macos-arm64.dmg",
             )
             for tag, build in [("v0.3.6", "32"), ("v0.3.6-beta.2", "32"), ("v0.3.6-beta.1", "31")]:
                 with (
@@ -228,16 +228,16 @@ class MacOSPackageTests(unittest.TestCase):
             self.assertFalse(manifest["production_capable"])
             self.assertEqual(manifest["validation"]["system_utun_network_acceptance"], "not_run")
             self.assertTrue(
-                (root / "out/usque-v0.3.5-macos-arm64-tun-test.manifest.json").is_file()
+                (root / "out/transque-v0.3.5-macos-arm64-tun-test.manifest.json").is_file()
             )
 
     def test_names_are_architecture_specific_and_reject_path_injection(self) -> None:
         self.assertEqual(
-            macos_package.artifact_name("0.3.3", "arm64"), "usque-v0.3.3-macos-arm64.dmg"
+            macos_package.artifact_name("0.3.3", "arm64"), "transque-v0.3.3-macos-arm64.dmg"
         )
         self.assertEqual(
             macos_package.artifact_name("0.3.4-beta.1", "x86_64"),
-            "usque-v0.3.4-beta.1-macos-x86_64.dmg",
+            "transque-v0.3.4-beta.1-macos-x86_64.dmg",
         )
         for version, architecture in (
             ("../0.3.3", "arm64"),
@@ -293,7 +293,7 @@ class MacOSPackageTests(unittest.TestCase):
     def test_escape_and_dangling_symlinks_cannot_enter_a_package(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            app = root / "Usque.app"
+            app = root / "Transque.app"
             app.mkdir()
             outside = root / "private-file"
             outside.write_text("fixture")
@@ -313,7 +313,7 @@ class MacOSPackageTests(unittest.TestCase):
             engine.write_bytes(macho())
             # Existing GUI builds sometimes carry an old Engine in Resources.
             write(source / "Contents/Resources/transque-engine", b"old engine")
-            destination = root / "Usque.app"
+            destination = root / "Transque.app"
             with patch.object(macos_package, "run", return_value=""):
                 reports = macos_package.assemble_app(
                     source, engine, prototype, destination, "arm64", "0.3.3", "29"
@@ -323,8 +323,8 @@ class MacOSPackageTests(unittest.TestCase):
             self.assertTrue(compatibility.is_symlink())
             self.assertEqual(compatibility.resolve().parent.name, "MacOS")
             self.assertEqual(compatibility.read_bytes(), engine.read_bytes())
-            self.assertTrue((destination / "Contents/Helpers/usque-macos-control").is_file())
-            write(destination / "Contents/Helpers/usque-macos-control", macho("x86_64"))
+            self.assertTrue((destination / "Contents/Helpers/transque-macos-control").is_file())
+            write(destination / "Contents/Helpers/transque-macos-control", macho("x86_64"))
             with self.assertRaises(ValueError):
                 macos_package.inspect_bundle(destination, "arm64")
 
@@ -351,18 +351,18 @@ class MacOSPackageTests(unittest.TestCase):
             self.assertEqual(manifest["validation"]["intel_native_execution"], "not_run")
             self.assertEqual(
                 manifest["files"][0]["sha256"],
-                macos_package.digest(output / "Usque.app" / manifest["files"][0]["path"]),
+                macos_package.digest(output / "Transque.app" / manifest["files"][0]["path"]),
             )
             self.assertFalse(list(output.glob("*.dmg")))
             document = json.loads(next(output.glob("*.spdx.json")).read_text())
             self.assertEqual(document["spdxVersion"], "SPDX-2.3")
             self.assertEqual(len(document["files"]), len(manifest["files"]))
-            info_path = output / "Usque.app/Contents/Info.plist"
+            info_path = output / "Transque.app/Contents/Info.plist"
             info = plistlib.loads(info_path.read_bytes())
             for key in (
-                "UsqueProductionCapable",
-                "UsqueAutomaticInstallationEnabled",
-                "UsqueSignedPrototype",
+                "TransqueProductionCapable",
+                "TransqueAutomaticInstallationEnabled",
+                "TransqueSignedPrototype",
             ):
                 for value in (True, 0, None):
                     with self.subTest(key=key, value=value):
@@ -373,11 +373,11 @@ class MacOSPackageTests(unittest.TestCase):
                             invalid[key] = value
                         info_path.write_bytes(plistlib.dumps(invalid))
                         with self.assertRaises(ValueError):
-                            macos_package.inspect_bundle(output / "Usque.app", "x86_64")
+                            macos_package.inspect_bundle(output / "Transque.app", "x86_64")
 
     def test_missing_or_non_executable_components_fail_verification(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            app = Path(directory) / "Usque.app"
+            app = Path(directory) / "Transque.app"
             flutter_fixture(app)
             with self.assertRaises(ValueError):
                 macos_package.inspect_bundle(app, "arm64")
@@ -416,9 +416,9 @@ class MacOSPackageTests(unittest.TestCase):
                     manifest["components"]["atomic_update"], "helper_included_installation_disabled"
                 )
                 self.assertFalse(manifest["automatic_installation_enabled"])
-                packaged = root / "output/Usque.app"
+                packaged = root / "output/Transque.app"
                 self.assertEqual(
-                    (packaged / "Contents/Helpers/usque-maintenance").read_bytes(),
+                    (packaged / "Contents/Helpers/transque-maintenance").read_bytes(),
                     maintenance.read_bytes(),
                 )
                 other = "arm64" if architecture == "x86_64" else "x86_64"
@@ -440,10 +440,10 @@ class MacOSPackageTests(unittest.TestCase):
 
     def test_stale_proton_browser_outputs_are_rejected_before_copy_or_signing(self) -> None:
         for relative, directory_artifact in (
-            ("Contents/Helpers/UsqueProtonVerification.app", True),
+            ("Contents/Helpers/TransqueProtonVerification.app", True),
             ("Contents/Frameworks/Chromium Embedded Framework.framework", True),
-            ("Contents/Frameworks/UsqueProtonVerification Helper (Renderer).app", True),
-            ("Contents/MacOS/UsqueProtonVerification", False),
+            ("Contents/Frameworks/TransqueProtonVerification Helper (Renderer).app", True),
+            ("Contents/MacOS/TransqueProtonVerification", False),
         ):
             with (
                 self.subTest(artifact=relative),
@@ -463,7 +463,7 @@ class MacOSPackageTests(unittest.TestCase):
                     artifact.mkdir(parents=True)
                 else:
                     write(artifact, macho())
-                destination = root / "Usque.app"
+                destination = root / "Transque.app"
                 with patch.object(macos_package, "run") as tool:
                     with self.assertRaisesRegex(ValueError, "stale browser artifacts"):
                         macos_package.assemble_app(
@@ -480,18 +480,18 @@ class MacOSPackageTests(unittest.TestCase):
             flutter_fixture(source)
             prototype_fixture(prototype)
             engine.write_bytes(macho())
-            destination = root / "Usque.app"
+            destination = root / "Transque.app"
             with patch.object(macos_package, "run", return_value=""):
                 macos_package.assemble_app(
                     source, engine, prototype, destination, "arm64", "0.3.3", "29"
                 )
-            stale = destination / "Contents/Helpers/UsqueProtonVerification.app"
+            stale = destination / "Contents/Helpers/TransqueProtonVerification.app"
             stale.mkdir()
             with self.assertRaisesRegex(ValueError, "stale browser artifacts"):
                 macos_package.inspect_bundle(destination, "arm64")
             stale.rmdir()
             for path in macos_package.required_files(destination):
-                if path.parent.name == "MacOS" or path.name == "usque-macos-control":
+                if path.parent.name == "MacOS" or path.name == "transque-macos-control":
                     for mode in (0o644, 0o744, 0o645):
                         path.chmod(mode)
                         with self.subTest(non_executable=path.name, mode=mode):
@@ -501,7 +501,7 @@ class MacOSPackageTests(unittest.TestCase):
 
     def test_signs_unsigned_engine_before_sealing_outer_app(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            app = Path(directory) / "Usque.app"
+            app = Path(directory) / "Transque.app"
             flutter_fixture(app, "x86_64")
             write(app / "Contents/MacOS/transque-engine", macho("x86_64"))
             nested = app / "Contents/Helpers/Fixture.app"
@@ -525,7 +525,7 @@ class MacOSPackageTests(unittest.TestCase):
             with patch.object(macos_package, "run", side_effect=tool):
                 macos_package._thin_and_sign(app, "x86_64")
             signed = [args[-1] for args in operations if "--sign" in args]
-            self.assertNotIn(app / "Contents/MacOS/Usque", signed)
+            self.assertNotIn(app / "Contents/MacOS/Transque", signed)
             self.assertNotIn(principal, signed)
             self.assertLess(signed.index(app / "Contents/MacOS/transque-engine"), signed.index(app))
             self.assertLess(signed.index(nested / "Contents/MacOS/sidecar"), signed.index(nested))
@@ -543,7 +543,7 @@ class MacOSPackageTests(unittest.TestCase):
 
     def test_symbol_trimming_rejects_lost_exports_before_signing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            app = Path(directory) / "Usque.app"
+            app = Path(directory) / "Transque.app"
             flutter_fixture(app)
             operations = []
             checks = 0
@@ -582,11 +582,11 @@ class MacOSPackageTests(unittest.TestCase):
 
             def image(volume, target, volume_name, image_format, *, inspect_app):
                 # Only the app is staged: no notice file joins the installer window.
-                self.assertEqual([path.name for path in volume.iterdir()], ["Usque.app"])
-                self.assertEqual(volume_name, "Usque Development 0.3.3 arm64")
+                self.assertEqual([path.name for path in volume.iterdir()], ["Transque.app"])
+                self.assertEqual(volume_name, "Transque Development 0.3.3 arm64")
                 self.assertEqual(image_format, "ULMO")
                 target.write_bytes(b"new image")
-                inspect_app(target.parent / "mounted/Usque.app")
+                inspect_app(target.parent / "mounted/Transque.app")
                 if failing:
                     raise subprocess.CalledProcessError(1, ["hdiutil", "verify", target])
 
@@ -608,7 +608,7 @@ class MacOSPackageTests(unittest.TestCase):
                                 source, engine, prototype, output, "arm64", "0.3.3", "29"
                             )
                         self.assertEqual(previous.read_bytes(), b"previous image")
-                        self.assertFalse((output / "Usque.app").exists())
+                        self.assertFalse((output / "Transque.app").exists())
                     else:
                         manifest = macos_package.package(
                             source, engine, prototype, output, "arm64", "0.3.3", "29"
@@ -617,14 +617,14 @@ class MacOSPackageTests(unittest.TestCase):
                         self.assertEqual(
                             manifest["artifact"]["sha256"], macos_package.digest(previous)
                         )
-                        self.assertTrue((output / "Usque.app").is_dir())
+                        self.assertTrue((output / "Transque.app").is_dir())
                     # Assembly verifies the staged app; the image check verifies its copy.
                     self.assertEqual(inspected, ["volume", "mounted"])
 
     def test_release_image_rechecks_identity_on_the_shipped_app_before_signing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            app = root / "source/Usque.app"
+            app = root / "source/Transque.app"
             app.mkdir(parents=True)
             (app / "marker").write_text("built", encoding="utf-8")
             events = []
@@ -633,10 +633,10 @@ class MacOSPackageTests(unittest.TestCase):
                 return "image" if path.suffix == ".dmg" else path.parent.name
 
             def image(volume, target, volume_name, image_format, *, inspect_app):
-                self.assertEqual([path.name for path in volume.iterdir()], ["Usque.app"])
-                self.assertEqual((volume_name, image_format), ("Usque", "ULMO"))
+                self.assertEqual([path.name for path in volume.iterdir()], ["Transque.app"])
+                self.assertEqual((volume_name, image_format), ("Transque", "ULMO"))
                 events.append("image")
-                inspect_app(root / "mounted" / "Usque.app")
+                inspect_app(root / "mounted" / "Transque.app")
                 target.write_bytes(b"image")
 
             def tool(arguments, **_):
@@ -653,7 +653,7 @@ class MacOSPackageTests(unittest.TestCase):
                     macos_release,
                     "check_source",
                     side_effect=lambda candidate, *_: (
-                        events.append(f"check {label(candidate)}") or "usque-v0.4.1-macos-arm64.dmg"
+                        events.append(f"check {label(candidate)}") or "transque-v0.4.1-macos-arm64.dmg"
                     ),
                 ),
                 patch.object(
@@ -679,7 +679,7 @@ class MacOSPackageTests(unittest.TestCase):
                     "identity image",
                 ],
             )
-            self.assertEqual((root / "out/usque-v0.4.1-macos-arm64.dmg").read_bytes(), b"image")
+            self.assertEqual((root / "out/transque-v0.4.1-macos-arm64.dmg").read_bytes(), b"image")
 
 
 if __name__ == "__main__":

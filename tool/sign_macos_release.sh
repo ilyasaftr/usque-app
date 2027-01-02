@@ -8,7 +8,7 @@ mode=${3:?expected release or fixture}
 test "${RUNNER_ENVIRONMENT:-}" = github-hosted
 test "$(uname -s)" = Darwin
 test "$(uname -m)" = "$arch"
-work=$(mktemp -d "$RUNNER_TEMP/usque-sign.XXXXXXXX")
+work=$(mktemp -d "$RUNNER_TEMP/transque-sign.XXXXXXXX")
 keychain="$work/signing.keychain-db"
 original=()
 while IFS= read -r path; do original+=("$path"); done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"//; s/"[[:space:]]*$//')
@@ -33,14 +33,14 @@ case "$mode" in
     ;;
   fixture|fixture-probe)
     # This job has no production credentials or release environment.
-    build_number=$(sed -nE 's/^version: [^+]+\+([0-9]+)$/\1/p' apps/usque_gui/pubspec.yaml)
+    build_number=$(sed -nE 's/^version: [^+]+\+([0-9]+)$/\1/p' apps/transque_gui/pubspec.yaml)
     MACOS_SIGNING_P12_PASSWORD=$(openssl rand -hex 32)
     export MACOS_SIGNING_P12_PASSWORD
     printf '%s\n' '[req]' 'distinguished_name=dn' '[dn]' '[signer]' \
       'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature' \
       'extendedKeyUsage=critical,codeSigning' > "$work/openssl.cnf"
     /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 1 -sha256 \
-      -subj '/CN=Usque disposable CI signer' -config "$work/openssl.cnf" -extensions signer \
+      -subj '/CN=Transque disposable CI signer' -config "$work/openssl.cnf" -extensions signer \
       -keyout "$work/fixture.key" -out "$work/fixture.pem"
     /usr/bin/openssl pkcs12 -export -inkey "$work/fixture.key" -in "$work/fixture.pem" \
       -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
@@ -71,8 +71,8 @@ if [[ "$mode" == fixture-probe ]]; then
   /usr/bin/codesign --verify --strict "$work/probe"
   exit 0
 fi
-python3 tool/macos_release.py --app "$RUNNER_TEMP/mac-app/Usque.app" --arch "$arch" \
+python3 tool/macos_release.py --app "$RUNNER_TEMP/mac-app/Transque.app" --arch "$arch" \
   --tag "$tag" --build-number "$build_number" --output "$RUNNER_TEMP/mac-dmg" --keychain "$keychain" \
   --identity "$identity" --fingerprint "$expected" --connector "$RUNNER_TEMP/connector"
 # Installation starts the signed connector, so a signature that stops it must fail here.
-python3 companions/cloudflared/check.py "$RUNNER_TEMP/mac-dmg/usque-connector-macos-$arch"
+python3 companions/cloudflared/check.py "$RUNNER_TEMP/mac-dmg/transque-connector-macos-$arch"

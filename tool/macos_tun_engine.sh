@@ -2,7 +2,7 @@
 # Only for fresh GitHub-hosted Macs. Build as the ordinary user before calling this script.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted &&
-   ${USQUE_DISPOSABLE_MAC:-} == 1 && $(uname -s) == Darwin && $(id -u) != 0 ]]
+   ${TRANSQUE_DISPOSABLE_MAC:-} == 1 && $(uname -s) == Darwin && $(id -u) != 0 ]]
 [[ $# == 3 ]]
 umask 077
 engine=$1
@@ -16,7 +16,7 @@ sudo -n true
 arch=$(uname -m)
 bash tool/build_macos_agent_maintenance.sh "$arch"
 fixture=$(mktemp -d /private/tmp/transque-engine-e2e.XXXXXX)
-contents="$fixture/Usque.app/Contents"
+contents="$fixture/Transque.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Helpers"
 cp "$engine" "$contents/MacOS/transque-engine"
 cp "$agent" "$contents/Helpers/transque-agent"
@@ -38,7 +38,7 @@ cleanup() {
     sudo -n launchctl bootout system/com.klawu.transque.agent || result=1
     # The deadline supervisor handles recovery after the daemon releases its lock.
   fi
-  if (( result != 0 )) && [[ ${USQUE_TEST_LIVE_WARP:-} != 1 ]]; then
+  if (( result != 0 )) && [[ ${TRANSQUE_TEST_LIVE_WARP:-} != 1 ]]; then
     python3 tool/macos_tun_engine_failure.py "$fixture" "$installed/transque-engine"
   fi
   if [[ -f "$keychain" ]]; then
@@ -66,15 +66,15 @@ security unlock-keychain -p "$password" "$keychain"
 security list-keychains -d user -s "$keychain"
 security default-keychain -d user -s "$keychain"
 unset password
-export USQUE_TEST_KEYCHAIN="$keychain"
-export USQUE_TEST_DIRECTORY="$fixture"
+export TRANSQUE_TEST_KEYCHAIN="$keychain"
+export TRANSQUE_TEST_DIRECTORY="$fixture"
 iface=$(route -n get -inet default | awk '$1 == "interface:" { print $2 }')
-USQUE_TEST_PHYSICAL_V4=$(ipconfig getifaddr "$iface")
-export USQUE_TEST_PHYSICAL_V4
-if [[ ${USQUE_TEST_LIVE_WARP:-} == 1 ]]; then
+TRANSQUE_TEST_PHYSICAL_V4=$(ipconfig getifaddr "$iface")
+export TRANSQUE_TEST_PHYSICAL_V4
+if [[ ${TRANSQUE_TEST_LIVE_WARP:-} == 1 ]]; then
   scenarios=(live_warp_connect_disconnect_and_exit)
 else
-  test -x "$USQUE_TEST_PEER"
+  test -x "$TRANSQUE_TEST_PEER"
   scenarios=(failed_endpoint_disconnect_and_exit connected_peer_loss_disconnect_and_exit unanswered_h3_handshake_disconnect_and_exit)
 fi
 for scenario in "${scenarios[@]}"; do

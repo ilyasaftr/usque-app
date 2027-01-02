@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTRACT = ROOT / "proto/usque/diagnostics-contract.json"
+CONTRACT = ROOT / "proto/transque/diagnostics-contract.json"
 NAMES = {
     "check_ids": "checkIds",
     "event_types": "eventTypes",
@@ -18,10 +18,10 @@ NAMES = {
     "log_event_codes": "logEventCodes",
 }
 OUTPUTS = {
-    "rust": ROOT / "crates/usque-core/src/diagnostics_contract_generated.rs",
+    "rust": ROOT / "crates/transque-core/src/diagnostics_contract_generated.rs",
     "kotlin": ROOT
-    / "apps/usque_gui/android/app/src/main/kotlin/io/github/georgexie2333/usque/DiagnosticsContract.kt",
-    "dart": ROOT / "apps/usque_gui/lib/core/diagnostics_contract_generated.dart",
+    / "apps/transque_gui/android/app/src/main/kotlin/net/klawu/transque/DiagnosticsContract.kt",
+    "dart": ROOT / "apps/transque_gui/lib/core/diagnostics_contract_generated.dart",
 }
 
 
@@ -102,7 +102,7 @@ def render(contract):
         rust += ["    },"]
     rust += ["];", ""]
     kotlin = [
-        "package io.github.georgexie2333.usque",
+        "package net.klawu.transque",
         "",
         f"// {notice}",
         "internal object DiagnosticsContract {",

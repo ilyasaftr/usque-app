@@ -1,7 +1,7 @@
 # Installation and removal
 
 Download packages from this repository's
-[GitHub Releases page](https://github.com/GeorgeXie2333/usque-app/releases).
+[GitHub Releases page](https://github.com/GeorgeXie2333/transque-app/releases).
 
 ## Version scope
 
@@ -85,17 +85,17 @@ and [macOS TUN Agent](MACOS_TUN_AGENT.md).
 
 ### Package names (v0.4.1)
 
-- `usque-v0.4.1-windows-x64-v2.exe`
-- `usque-v0.4.1-windows-arm64.exe`
-- `usque-v0.4.1-macos-arm64.dmg`
-- `usque-v0.4.1-macos-x86_64.dmg`
-- `usque-v0.4.1-android-arm64-v8a.apk`
-- `usque-v0.4.1-android-x86_64.apk`
-- `usque-v0.4.1-android-armeabi-v7a.apk`
-- `usque-v0.4.1-android-universal.apk`
+- `transque-v0.4.1-windows-x64-v2.exe`
+- `transque-v0.4.1-windows-arm64.exe`
+- `transque-v0.4.1-macos-arm64.dmg`
+- `transque-v0.4.1-macos-x86_64.dmg`
+- `transque-v0.4.1-android-arm64-v8a.apk`
+- `transque-v0.4.1-android-x86_64.apk`
+- `transque-v0.4.1-android-armeabi-v7a.apk`
+- `transque-v0.4.1-android-universal.apk`
 
-The release also includes `usque-v0.4.1-windows-x64-v2.msi` and
-`usque-v0.4.1-windows-arm64.msi` for Usque's in-app update flow. Use the EXE for
+The release also includes `transque-v0.4.1-windows-x64-v2.msi` and
+`transque-v0.4.1-windows-arm64.msi` for Transque's in-app update flow. Use the EXE for
 manual Windows installation. Linux AppImage/deb/rpm packages for amd64/arm64
 use the same version; the six filenames are listed in [Linux desktop](LINUX_DESKTOP.md#choose-and-verify-a-package).
 
@@ -114,7 +114,7 @@ downloaded. These commands inspect files without installing or running them.
 In PowerShell, open the folder containing the download and run:
 
 ```powershell
-$package = '.\usque-v0.4.1-windows-x64-v2.exe'
+$package = '.\transque-v0.4.1-windows-x64-v2.exe'
 Get-FileHash -LiteralPath $package -Algorithm SHA256
 ```
 
@@ -168,7 +168,7 @@ directory:
 
 ```powershell
 $apksignerPath = 'C:\path\to\Android\Sdk\build-tools\<version>\apksigner.bat'
-& $apksignerPath verify --verbose --print-certs '.\usque-v0.4.1-android-arm64-v8a.apk'
+& $apksignerPath verify --verbose --print-certs '.\transque-v0.4.1-android-arm64-v8a.apk'
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 ```
 
@@ -182,7 +182,7 @@ as described above. You can then copy that verified file to the Android device.
 If you have GitHub CLI, verify the attestation for the same downloaded file:
 
 ```powershell
-gh attestation verify $package --repo GeorgeXie2333/usque-app --source-ref refs/tags/v0.4.1 --signer-workflow GeorgeXie2333/usque-app/.github/workflows/release.yml
+gh attestation verify $package --repo GeorgeXie2333/transque-app --source-ref refs/tags/v0.4.1 --signer-workflow GeorgeXie2333/transque-app/.github/workflows/release.yml
 if ($LASTEXITCODE -ne 0) { throw 'Build provenance verification failed.' }
 ```
 
@@ -202,29 +202,29 @@ does not match the release.
 2. Run it, read the license agreement and select its acceptance checkbox. The
    first page shows the version and installation folder. Use **Change
    installation folder** to choose another location, or **Language** to change
-   the installer's language. Usque's app language is configured separately.
+   the installer's language. Transque's app language is configured separately.
 3. Choose **Install** and approve Windows' administrator request. Progress and
    the result stay in the same installer window, which names the current step,
    such as updating program files or setting up the background service.
 4. On **Installation complete**, optionally select **Create a desktop shortcut**
-   (off by default). **Open Usque after setup** is selected by default. Under
-   **More options**, **Start Usque when I sign in to Windows** reads your existing
+   (off by default). **Open Transque after setup** is selected by default. Under
+   **More options**, **Start Transque when I sign in to Windows** reads your existing
    setting and is off for a new user. These choices affect only the Windows user
    who opened the installer. Choose **Finish** or **Finish and open**.
 
-If an optional setting fails, Usque remains installed. The page identifies the
+If an optional setting fails, Transque remains installed. The page identifies the
 unfinished setting and offers a retry or **Skip and finish**. A shortcut owned
-by another application is not overwritten. You can always open Usque from the
+by another application is not overwritten. You can always open Transque from the
 Start Menu and complete first-run setup. Installation itself does not start a
 VPN or change your saved automatic-connection preference.
 
 If installation requires a restart, desktop and login-startup choices remain
-available. Opening Usque is disabled until Windows restarts. Save your work
+available. Opening Transque is disabled until Windows restarts. Save your work
 before choosing **Restart now**, or choose **Restart later**.
 
-Usque installs a separate Agent service for privileged network operations.
+Transque installs a separate Agent service for privileged network operations.
 After installation, the app can start it without another UAC prompt. Ordinary
-disconnect restores that connection's network settings and keeps Usque's virtual
+disconnect restores that connection's network settings and keeps Transque's virtual
 adapter for reuse. Full app exit starts adapter removal; Windows can take time
 to finish it. See [Troubleshooting](#troubleshooting) if a restart or recovery fails.
 
@@ -232,7 +232,7 @@ to finish it. See [Troubleshooting](#troubleshooting) if a restart or recovery f
 
 The tray icon shows amber while connecting or reconnecting, green when
 connected, red on error and no status dot while disconnected. Right-click it to
-open Usque, connect or disconnect, or change **TUN** and **System proxy**.
+open Transque, connect or disconnect, or change **TUN** and **System proxy**.
 These switches use the same save and apply behavior as Home; system proxy is
 unavailable while the HTTP local proxy
 is off. **Disconnect and Exit** closes the app and starts adapter removal.
@@ -242,7 +242,7 @@ that stays in reconnecting for five seconds, a connection error, and recovery
 after an interruption that was announced. Brief reconnections and manual
 disconnects stay silent. A notification names an active Kill Switch but does
 not include Engine error details. Windows quiet hours still apply; clicking a
-notification opens Usque. The app remembers its window position, size and
+notification opens Transque. The app remembers its window position, size and
 maximized state.
 
 | Shortcut | Action |
@@ -259,7 +259,7 @@ apply to Android or Android TV.
 ### Upgrade
 
 Use the app's [update flow](#updates), or run a verified newer official EXE.
-The installer asks Usque to disconnect and exit, including when closing its
+The installer asks Transque to disconnect and exit, including when closing its
 window would normally leave it in the tray. An unresponsive older process may
 be forcibly closed after the installer's timeout.
 
@@ -274,7 +274,7 @@ Agent can recover state that the older package could not clean up. If recovery
 still fails, stop and report the error with sanitized diagnostics. Do not delete
 the Agent, recovery journal or Windows network objects to bypass the failure.
 
-An upgrade stops with an error only if it cannot remove Usque's firewall
+An upgrade stops with an error only if it cannot remove Transque's firewall
 (WFP) rules, which could otherwise leave the computer offline. Other leftover
 network state is retried by the newer version after the upgrade.
 The implementation and recovery ordering are documented in
@@ -283,11 +283,11 @@ The implementation and recovery ordering are documented in
 ### Uninstall
 
 1. Open **Settings → Apps → Installed apps**, or **Programs and Features**, and
-   choose Usque's uninstall action.
+   choose Transque's uninstall action.
 2. Leave **Also delete my local data** unchecked to keep your accounts, profiles,
    settings, logs, caches and saved credentials for a later reinstall. Selecting
    it shows a warning and changes the final button to **Uninstall and delete
-   data**, which permanently deletes only the current Windows user's Usque data.
+   data**, which permanently deletes only the current Windows user's Transque data.
 3. Choose **Uninstall** and keep the window open until it shows the result.
    Windows may ask for administrator approval separately for removal and
    installer-record cleanup. The window reports each stage; when a stage cannot
@@ -302,20 +302,20 @@ removed some data even when uninstall later fails. **View details** shows the
 stage, error code and counts of the installer's progress sessions, and **Save
 details** writes only that limited report.
 
-Uninstall disconnects Usque, restores its route, DNS, proxy and firewall state,
+Uninstall disconnects Transque, restores its route, DNS, proxy and firewall state,
 and removes its virtual adapter, service and program files. The shared Wintun
 driver package stays because another app may use it. Only a failure to remove
-Usque's firewall rules stops uninstall. Other cleanup that cannot finish no
+Transque's firewall rules stops uninstall. Other cleanup that cannot finish no
 longer blocks removal: settings on the removed adapter disappear with it, the
 adapter itself is removed by Windows (at the latest after a restart), and the
-unfinished record stays in `%ProgramData%\Usque\agent` for a later reinstall
+unfinished record stays in `%ProgramData%\Transque\agent` for a later reinstall
 and for diagnostics. If a proxy setting remains, turn off the manual proxy in
 **Settings → Network & internet → Proxy**. Report such cases rather than
 manually deleting network resources.
 
-Uninstall also removes Usque's saved window position. If the installer's own
+Uninstall also removes Transque's saved window position. If the installer's own
 records cannot be located or verified, for example after disk-cleanup tools
-removed `C:\ProgramData\Package Cache`, Usque is still removed and **View
+removed `C:\ProgramData\Package Cache`, Transque is still removed and **View
 details** notes that installer-record cleanup was skipped; this hidden record
 does not block a later installation.
 
@@ -337,7 +337,7 @@ to close.
 Linux packages first appeared in v0.3.3-beta.1; v0.3.2 did not include them.
 Use the [Linux desktop guide](LINUX_DESKTOP.md) to select one installation
 format, verify the Ed25519 manifest, install the service and unlock the session
-keyring. Updates require confirmation; removal restores Usque's network changes
+keyring. Updates require confirmation; removal restores Transque's network changes
 before deleting the service and keeps personal data.
 
 ## Android and Android TV
@@ -348,7 +348,7 @@ before installing or upgrading.
 
 The app is distributed outside Google Play. Android may ask you to allow
 installation from the browser or file manager you used to open the APK.
-Official packages use the package name `io.github.georgexie2333.usque` and the
+Official packages use the package name `net.klawu.transque` and the
 release signing certificate published in the release notes. The project
 registers that pair through
 [Android developer verification](https://developer.android.com/developer-verification);
@@ -369,7 +369,7 @@ consent, enabling VPN output requests it again.
 
 ### Quick Settings control
 
-Add Usque's tile in Android's Quick Settings editor. Opening Quick Settings asks
+Add Transque's tile in Android's Quick Settings editor. Opening Quick Settings asks
 the VPN service for current state; tapping the tile toggles the VPN frontend
 without opening the app. While the tile shows a checking or working state you
 can tap it again, for example after the service restarted. The tile reflects
@@ -379,7 +379,7 @@ does not replace Always-on VPN and system blocking.
 
 ### Keep apps blocked when the VPN ends
 
-The in-app Kill Switch blocks traffic while Usque connects, reconnects or
+The in-app Kill Switch blocks traffic while Transque connects, reconnects or
 switches a chain exit, as long as the VPN service is running. It cannot keep
 blocking once the VPN process ends; without Android's system blocking, apps
 then use the network directly. Chain-specific behavior is in the
@@ -388,8 +388,8 @@ then use the network directly. Chain-specific behavior is in the
 Open **Settings → Connection & protection → Open Always-on VPN settings**. Enable
 both **Always-on VPN** and **Block connections without VPN**.
 
-To connect automatically after a reboot, also enable **Start Usque when you
-sign in** under **Settings → Application** (on Android it starts Usque after the
+To connect automatically after a reboot, also enable **Start Transque when you
+sign in** under **Settings → Application** (on Android it starts Transque after the
 device restarts) and **Connect the current account automatically on start**
 under **Connection & protection**.
 
@@ -403,12 +403,12 @@ Choose one mode:
   installed apps must be selected.
 - **Bypass selected apps** lets checked apps connect directly, outside the VPN.
   Every other app, including newly installed ones, uses the VPN. Bypassed apps
-  do not pass through Usque, so its DNS, Ads and routing rules do not apply to
+  do not pass through Transque, so its DNS, Ads and routing rules do not apply to
   them. If every bypassed app has been uninstalled, all apps use the VPN.
 
 Each mode keeps its own list, so switching modes does not move a selection.
 **Select visible** checks the apps currently shown in the selected mode and
-does not change the mode. Usque itself is not listed.
+does not change the mode. Transque itself is not listed.
 
 With **Block connections without VPN** enabled, apps outside the VPN (unchecked
 apps in **Proxy only selected apps**, or checked apps in **Bypass selected apps**) are blocked instead of
@@ -416,7 +416,7 @@ using the network directly.
 
 ### Remove the app
 
-Android removes Usque's private data and Keystore entries during uninstall.
+Android removes Transque's private data and Keystore entries during uninstall.
 You can export an account as `config.json` beforehand and import it again after
 a reinstall ([import and export](CONFIG_IMPORT_EXPORT.md)). The file holds only
 that account's credentials and endpoint addresses: it carries no settings,
@@ -425,7 +425,7 @@ Secrets are excluded from diagnostics and ordinary settings backups.
 
 ## Updates
 
-With automatic checks enabled, Usque checks once when a new app process starts.
+With automatic checks enabled, Transque checks once when a new app process starts.
 Returning from the background or reopening the window does not trigger another
 check. **Check now** always makes a live request. Only non-prerelease GitHub
 Releases are offered.
@@ -435,7 +435,7 @@ Choose **Download** to begin; it can be cancelled and retried. The app checks th
 package against the same release's manifest, size, hash and signing requirements.
 Failed and partial downloads are removed; abandoned packages expire after seven days.
 
-- Windows: choose **Restart and update**. Usque saves settings and disconnects,
+- Windows: choose **Restart and update**. Transque saves settings and disconnects,
   then the platform installer runs without forcing a reboot. The app restarts
   after installation unless Windows requires a reboot.
 - Linux: choose the update action and authorize installation after verification.
@@ -464,7 +464,7 @@ HTTP/SOCKS5 chain DNS defaults to verified Cloudflare® DoH through that proxy;
 explicit custom or non-default inherited DNS uses TCP. Application-selected
 UDP/53 queries through these exits use TCP to the selected resolver without a
 physical DNS fallback. Apps
-with their own encrypted DNS hide names from Usque, which then classifies
+with their own encrypted DNS hide names from Transque, which then classifies
 destinations by IP. See [WARP exit DNS](WARP_DNS.md),
 [chain DNS choices](CHAIN_PROXY.md#http-and-socks5-exits--http-与-socks5-出口) and
 [Direct DNS](encrypted-direct-dns.md) for setup and limitations.
@@ -478,7 +478,7 @@ not replace a valid cached ruleset.
 | Problem | What to do |
 | --- | --- |
 | Windows shows an unknown publisher | Check the official file hash and certificate SHA-256. The fixed self-signed certificate is expected before v1.0; do not add it to a trust store. |
-| A Usque adapter remains after disconnect | It is retained for reuse. Fully exit the app to start removal. |
+| A Transque adapter remains after disconnect | It is retained for reuse. Fully exit the app to start removal. |
 | A connection reports recovery or adapter-removal failure | Keep the recovery journal. Report the error with sanitized diagnostics; do not remove services or network objects manually. |
 | Android apps cannot connect with per-app filtering | Check the mode, the selected apps and system blocking settings. Apps outside the VPN are blocked when Block connections without VPN is on. |
 | A setting is saved but not active | Follow the pending-state message. Some changes apply only on the next manual connection. |

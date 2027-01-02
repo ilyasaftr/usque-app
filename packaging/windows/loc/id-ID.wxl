@@ -3,24 +3,24 @@
   xmlns="http://wixtoolset.org/schemas/v4/wxl"
   Culture="id-ID">
   <String
-    Id="UsqueRemoveDataTitle"
+    Id="TransqueRemoveDataTitle"
     Value="Opsi pencopotan" />
   <String
-    Id="UsqueRemoveDataDescription"
+    Id="TransqueRemoveDataDescription"
     Value="Pilih apakah data disimpan untuk instalasi ulang nanti." />
   <String
-    Id="UsqueRemoveDataCheckbox"
+    Id="TransqueRemoveDataCheckbox"
     Value="Hapus profil, pengaturan, log, cache, dan identitas WARP pengguna Windows ini." />
   <String
-    Id="UsqueRemoveDataWarning"
+    Id="TransqueRemoveDataWarning"
     Value="Ini tidak dapat dibatalkan. Biarkan opsi tidak dicentang untuk menyimpan data lokal. Pengguna Windows lain tidak terpengaruh." />
   <String
-    Id="UsqueRepairTitle"
+    Id="TransqueRepairTitle"
     Value="Perbaikan tidak didukung" />
   <String
-    Id="UsqueRepairDescription"
-    Value="Perbaikan dapat mengganggu status pemulihan jaringan istimewa. Pilih Hapus untuk mencopot Usque, lalu pasang lagi; data pengguna disimpan kecuali Anda secara eksplisit memilih penghapusan. Pemasangan rilis yang lebih baru juga didukung." />
+    Id="TransqueRepairDescription"
+    Value="Perbaikan dapat mengganggu status pemulihan jaringan istimewa. Pilih Hapus untuk mencopot Transque, lalu pasang lagi; data pengguna disimpan kecuali Anda secara eksplisit memilih penghapusan. Pemasangan rilis yang lebih baru juga didukung." />
   <String
-    Id="UsqueRepairOk"
+    Id="TransqueRepairOk"
     Value="OK" />
 </WixLocalization>

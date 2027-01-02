@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Transque
+Comment=Desktop client compatible with Cloudflare WARP
+Exec=transque %u
+Icon=net.klawu.transque
+Terminal=false
+Categories=Network;
+MimeType=x-scheme-handler/com.cloudflare.warp;
+StartupNotify=true

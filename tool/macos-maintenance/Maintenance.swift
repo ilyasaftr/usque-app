@@ -20,7 +20,7 @@ enum MacMaintenanceError: String, Error {
 /// command-line argument or editable bundle plist cannot enable installation.
 enum MacReleaseTrust {
   static let allowedTeamIDs: Set<String> = []
-  static let identifier = "io.github.georgexie2333.usque"
+  static let identifier = "net.klawu.transque"
   static func requireConfigured() throws {
     guard !allowedTeamIDs.isEmpty else { throw MacMaintenanceError.trustNotConfigured }
   }
@@ -53,7 +53,7 @@ struct MacExpectedPackage: Codable {
   func validate(installedVersion: String) throws {
     guard try MacReleaseVersion(version) > MacReleaseVersion(installedVersion),
       ["arm64", "x86_64"].contains(variant),
-      name == "usque-v\(version)-macos-\(variant).dmg",
+      name == "transque-v\(version)-macos-\(variant).dmg",
       size > 0, size <= 512 * 1024 * 1024,
       sha256.count == 64, sha256.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
     else { throw MacMaintenanceError.invalidMetadata }
@@ -182,7 +182,7 @@ struct MacBundleIdentity {
       let identifier = info["CFBundleIdentifier"] as? String,
       let version = info["CFBundleShortVersionString"] as? String
     else { throw MacMaintenanceError.invalidInstallation }
-    if let releaseVersion = info["UsqueReleaseVersion"] {
+    if let releaseVersion = info["TransqueReleaseVersion"] {
       guard let exactVersion = releaseVersion as? String, exactVersion == version
       else { throw MacMaintenanceError.invalidInstallation }
     }
@@ -285,7 +285,7 @@ final class MacAppTransaction {
     self.healthVerifier = healthVerifier
     self.now = now
     guard self.root == self.root.resolvingSymlinksInPath() else { throw MacMaintenanceError.invalidInstallation }
-    directory = self.root.appendingPathComponent(".usque-update", isDirectory: true)
+    directory = self.root.appendingPathComponent(".transque-update", isDirectory: true)
     if !FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
     }
@@ -310,7 +310,7 @@ final class MacAppTransaction {
   private var journalURL: URL { directory.appendingPathComponent("transaction.json") }
   private func backup(_ journal: Journal) -> URL { directory.appendingPathComponent("\(journal.identifier.uuidString).app") }
   private func installed(_ journal: Journal) throws -> URL {
-    guard journal.schemaVersion == 3, journal.installedName == "Usque.app",
+    guard journal.schemaVersion == 3, journal.installedName == "Transque.app",
       ["prepared", "awaiting_health", "confirmed", "rolled_back"].contains(journal.stage),
       ["arm64", "x86_64"].contains(journal.architecture),
       ["arm64", "x86_64"].contains(journal.previousArchitecture),
@@ -371,14 +371,14 @@ final class MacAppTransaction {
 
   func install(candidate: URL, version: String, architecture: String) throws -> Journal {
     if let old = try read(), !["confirmed", "rolled_back"].contains(old.stage) { throw MacMaintenanceError.recoveryRequired }
-    let app = root.appendingPathComponent("Usque.app")
+    let app = root.appendingPathComponent("Transque.app")
     let previous = try MacBundleIdentity.read(app)
     let previousArchitecture = try verifier.architecture(app)
     guard previous.identifier == MacReleaseTrust.identifier,
       try MacReleaseVersion(version) > MacReleaseVersion(previous.version) else { throw MacMaintenanceError.invalidMetadata }
     try verifier.verify(app, version: previous.version, architecture: previousArchitecture)
     try verifier.verify(candidate, version: version, architecture: architecture)
-    var journal = Journal(identifier: UUID(), installedName: "Usque.app", previousVersion: previous.version, previousArchitecture: previousArchitecture,
+    var journal = Journal(identifier: UUID(), installedName: "Transque.app", previousVersion: previous.version, previousArchitecture: previousArchitecture,
       candidateVersion: version, architecture: architecture, previousDigest: try MacBundleIdentity.digest(app),
       candidateDigest: try MacBundleIdentity.digest(candidate), stage: "prepared")
     let staged = backup(journal)

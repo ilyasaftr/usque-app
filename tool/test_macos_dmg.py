@@ -146,9 +146,9 @@ class LockedLibraryTests(unittest.TestCase):
         alias.target.posix_path = b"/" + filename
         return alias.to_bytes()
 
-    def mount(self, root: Path, *, alias_volume: str = "Usque", records=None) -> Path:
-        mount = root / "Usque"
-        (mount / "Usque.app/Contents").mkdir(parents=True)
+    def mount(self, root: Path, *, alias_volume: str = "Transque", records=None) -> Path:
+        mount = root / "Transque"
+        (mount / "Transque.app/Contents").mkdir(parents=True)
         (mount / "Applications").symlink_to("/Applications")
         for name in (macos_dmg.BACKGROUND, macos_dmg.VOLUME_ICON):
             (mount / name).write_bytes(b"asset")
@@ -164,7 +164,7 @@ class LockedLibraryTests(unittest.TestCase):
                 code,
                 (value[0] + 10, value[1]) if name == macos_dmg.APP and code == "Iloc" else value,
             )
-            for name, code, value in macos_dmg.finder_records(self.alias("Usque"))
+            for name, code, value in macos_dmg.finder_records(self.alias("Transque"))
         ]
         cases = {
             "accepted": ({}, None, None),
@@ -187,10 +187,10 @@ class LockedLibraryTests(unittest.TestCase):
                 if change:
                     change(mount)
                 if error is None:
-                    macos_dmg.check_layout(mount, "Usque")
+                    macos_dmg.check_layout(mount, "Transque")
                 else:
                     with self.assertRaisesRegex(ValueError, error):
-                        macos_dmg.check_layout(mount, "Usque")
+                        macos_dmg.check_layout(mount, "Transque")
 
     @staticmethod
     def add_bookmark(mount: Path) -> None:
@@ -203,8 +203,8 @@ class AssemblyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             volume = root / "volume"
-            (volume / "Usque.app").mkdir(parents=True)
-            image = root / "usque.dmg"
+            (volume / "Transque.app").mkdir(parents=True)
+            image = root / "transque.dmg"
             events = []
 
             def tool(arguments):
@@ -220,7 +220,7 @@ class AssemblyTests(unittest.TestCase):
                     self.assertEqual(arguments[arguments.index("-format") + 1], "UDRW")
                     self.assertEqual(
                         {path.name for path in volume.iterdir()},
-                        {"Usque.app", "Applications", ".background.tiff", ".VolumeIcon.icns"},
+                        {"Transque.app", "Applications", ".background.tiff", ".VolumeIcon.icns"},
                     )
                     Path(arguments[-1]).write_bytes(b"scratch")
                 elif arguments[:2] == ["hdiutil", "convert"]:
@@ -231,7 +231,7 @@ class AssemblyTests(unittest.TestCase):
 
             @contextmanager
             def attached(_, mount_root, volume_name, *, writable):
-                self.assertEqual(volume_name, "Usque")
+                self.assertEqual(volume_name, "Transque")
                 events.append("attach " + ("read-write" if writable else "read-only"))
                 mount = mount_root / volume_name
                 mount.mkdir(parents=True)
@@ -252,7 +252,7 @@ class AssemblyTests(unittest.TestCase):
                 macos_dmg.create_disk_image(
                     volume,
                     image,
-                    "Usque",
+                    "Transque",
                     "ULMO",
                     inspect_app=lambda app: events.append("inspect " + app.name),
                 )
@@ -269,25 +269,25 @@ class AssemblyTests(unittest.TestCase):
                     "hdiutil convert",
                     "attach read-only",
                     "check",
-                    "inspect Usque.app",
+                    "inspect Transque.app",
                     "detach",
                     "hdiutil verify",
                 ],
             )
             self.assertEqual(image.read_bytes(), b"compressed")
-            self.assertEqual(sorted(path.name for path in root.iterdir()), ["usque.dmg", "volume"])
+            self.assertEqual(sorted(path.name for path in root.iterdir()), ["transque.dmg", "volume"])
 
     def test_extra_staged_files_are_rejected_before_any_tool_runs(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             volume = Path(directory) / "volume"
-            (volume / "Usque.app").mkdir(parents=True)
+            (volume / "Transque.app").mkdir(parents=True)
             (volume / "READ ME.txt").write_text("notice", encoding="utf-8")
             with (
                 patch.object(macos_dmg, "run") as run,
                 patch.object(macos_dmg, "require_layout_libraries"),
-                self.assertRaisesRegex(ValueError, "only Usque.app"),
+                self.assertRaisesRegex(ValueError, "only Transque.app"),
             ):
-                macos_dmg.create_disk_image(volume, Path(directory) / "x.dmg", "Usque", "ULMO")
+                macos_dmg.create_disk_image(volume, Path(directory) / "x.dmg", "Transque", "ULMO")
             run.assert_not_called()
 
     def test_attach_failure_to_mount_is_reported_without_detaching(self) -> None:
@@ -295,7 +295,7 @@ class AssemblyTests(unittest.TestCase):
             with (
                 patch.object(macos_dmg, "run", return_value="") as run,
                 self.assertRaisesRegex(ValueError, "did not mount"),
-                macos_dmg.attached(Path("x.dmg"), Path(directory) / "m", "Usque", writable=False),
+                macos_dmg.attached(Path("x.dmg"), Path(directory) / "m", "Transque", writable=False),
             ):
                 pass
             self.assertEqual(run.call_count, 1)
@@ -318,10 +318,10 @@ class AssemblyTests(unittest.TestCase):
                 patch.object(macos_dmg, "run", side_effect=tool),
             ):
                 if forced_ok:
-                    macos_dmg._detach(Path("/mnt/Usque"))
+                    macos_dmg._detach(Path("/mnt/Transque"))
                 else:
                     with self.assertRaises(subprocess.CalledProcessError) as raised:
-                        macos_dmg._detach(Path("/mnt/Usque"))
+                        macos_dmg._detach(Path("/mnt/Transque"))
                     self.assertIs(raised.exception, busy)
                 self.assertEqual(len(calls), 5)
                 self.assertIn("-force", calls[-1])

@@ -59,8 +59,8 @@ based on its actual state. Proxy-only sessions cover only apps that use the
 local proxies, even after a failure; VPN sessions still honor explicit direct
 and per-app rules. If a VPN session fails while the Kill Switch is off, the
 section warns that apps may use the normal network. Saved changes and drafts
-appear only after they are applied, and anything Usque cannot confirm is shown
-as unknown. Android advice about system blocking is conditional, because Usque
+appear only after they are applied, and anything Transque cannot confirm is shown
+as unknown. Android advice about system blocking is conditional, because Transque
 cannot always tell whether Lockdown is on. A SOCKS5 server accepting a UDP
 association does not mean UDP works end to end.
 
@@ -68,7 +68,7 @@ On **Home**, the exit row under the connection status names the chain exit and
 opens a picker with saved configurations and VPN Gate countries. Choosing one
 turns the chain on; choosing a WARP exit turns it off and keeps its settings.
 The connection heading identifies the current step during startup
-and recovery. **WARP connection failed** means Usque could not establish or
+and recovery. **WARP connection failed** means Transque could not establish or
 restore WARP. Check the network and WARP endpoint. **Proxy node connection
 failed** means WARP was established for that attempt. Check the selected node
 and any authentication or certificate advice in the banner. The session may
@@ -78,7 +78,7 @@ failed** and you can start diagnostics from the banner.
 链式代理编辑页的“当前连接”根据实际运行状态说明当前会话的覆盖范围：仅代理会话
 （包括失败后）只接管使用本地代理的应用；VPN 会话继续遵守显式直连与分应用规则。
 VPN 会话失败且 Kill Switch 未开启时，会提示应用可能改走普通网络。已保存的修改和
-草稿在应用后才会显示；无法确认的状态显示为未知。Usque 无法总是判断 Lockdown 是否
+草稿在应用后才会显示；无法确认的状态显示为未知。Transque 无法总是判断 Lockdown 是否
 开启，因此 Android 系统阻断建议使用条件式说明。SOCKS5 服务器接受 UDP 关联，不代表
 端到端 UDP 可用。
 
@@ -116,7 +116,7 @@ Choose a custom source, then **Import file** or **Paste configuration**. Use
 UTF-8 text up to 128 KiB. Windows opens its native multi-file picker; Android uses the
 system multi-document provider. Select up to 128 files from the current source
 at once; the library still holds at most 128 configurations. Android TV devices without a document provider can
-use pasted text. Usque reads the document once and does not retain a dependency
+use pasted text. Transque reads the document once and does not retain a dependency
 on its path or document-provider permissions. An imported file is checked as
 soon as the dialog opens; pasted text is checked automatically once typing
 pauses, and **Check configuration** remains available. Editing the text during a
@@ -235,7 +235,7 @@ the brackets in CONNECT authorities and URLs, for example `[2001:db8::1]:443`
 and `http://[2001:db8::1]/`.
 
 Some proxies accept an IPv6 CONNECT but cannot deliver the traffic. In VPN
-mode, Usque therefore forwards only IPv4 through HTTP and SOCKS5 exits. Split
+mode, Transque therefore forwards only IPv4 through HTTP and SOCKS5 exits. Split
 DNS returns an empty successful AAAA answer (NODATA) when no IPv6 destination
 is usable. Address-based DIRECT rules can still match a resolved IPv6 address.
 The TUN rejects IPv6 TCP and UDP traffic bound for the proxy with rate-limited
@@ -249,7 +249,7 @@ HTTP and SOCKS5 exits automatically prefer TCP for web traffic by blocking
 application UDP/443 on the proxy path. The existing QUIC control shows that it
 is managed by the current connection; the saved manual preference is retained
 and takes effect again after leaving these exits. Direct traffic, DNS conversion,
-other UDP ports and Usque's own HTTP/3 transport keep their existing behavior.
+other UDP ports and Transque's own HTTP/3 transport keep their existing behavior.
 TUN clients receive rate-limited ICMP errors for rejected datagrams and definite
 relay failures. Local SOCKS5 clients retain DNS-only associations and use their
 own fallback behavior; SOCKS5 has no per-datagram error reply.
@@ -274,18 +274,18 @@ An ASSOCIATE timeout leaves UDP capability unknown, and a server that accepts
 the association can still silently drop datagrams. Neither case triggers a
 direct or WARP-only fallback. Explicit GEO, LAN/CIDR and Android app
 bypasses remain intentional exceptions. In proxy-only mode, only traffic sent
-to Usque's local listeners is covered; applications that bypass those listeners
+to Transque's local listeners is covered; applications that bypass those listeners
 are outside the proxy's protection.
 
 VPN protection covers captured traffic from the moment native blocking is
 installed, throughout the HTTP/SOCKS session and its protected handoffs.
-Explicit direct and app-exclusion rules remain outside that scope. Usque does
+Explicit direct and app-exclusion rules remain outside that scope. Transque does
 not change the local interface addresses that WebRTC and similar browser APIs
 can expose to websites, so a page may still see addresses other than the
 proxy's.
 
 HTTP/SOCKS5 exits resolve names through the final proxy. With **Automatic**,
-apps using Usque's local HTTP or SOCKS5 listener pass their hostnames straight
+apps using Transque's local HTTP or SOCKS5 listener pass their hostnames straight
 to the final proxy as the CONNECT authority or SOCKS5 domain address, and the
 proxy resolves them, as other proxy clients do. Some proxies accept only named
 targets, and this also avoids several nested round trips before each
@@ -299,7 +299,7 @@ the queries listed below and explicit DNS choices use the method in
 | **Encrypted DNS · Cloudflare** | Always resolves locally with that Cloudflare DoH resolver, including names from local proxy clients. |
 | **DNS over TCP** | Always resolves locally, sending DNS over TCP to the numeric servers you enter, or to the inherited servers when the list is empty. |
 
-Usque chooses the DNS transport before filtering server addresses. The default
+Transque chooses the DNS transport before filtering server addresses. The default
 DoH resolver uses IPv4 bootstrap addresses through the proxy. DoH failure never
 switches to plaintext DNS or another exit. Switching choices keeps your custom
 server list as a draft. Saving DoH does not submit it.
@@ -308,18 +308,18 @@ With the built-in IPv4 and IPv6 pair in the inherited settings, **Automatic**
 still selects DoH. Choose **DNS over TCP** explicitly to use TCP with those
 servers. Other exits keep their own DNS settings. Older Engines support TCP only.
 
-For TCP DNS, Usque uses the IPv4 servers in the chain settings. If the list is
+For TCP DNS, Transque uses the IPv4 servers in the chain settings. If the list is
 empty or contains only IPv6 servers, it uses the profile's IPv4 DNS servers
 through the same proxy. If neither list has an IPv4 server, resolution fails.
 
-The proxy server's own hostname is resolved separately inside WARP. Usque can
+The proxy server's own hostname is resolved separately inside WARP. Transque can
 start dialing as soon as one address family is usable. If IPv6 arrives first
-and IPv4 is still pending, Usque allows up to 25 ms for an IPv4 answer when
+and IPv4 is still pending, Transque allows up to 25 ms for an IPv4 answer when
 the deadline permits. A late IPv4 answer can race a pending IPv6 connection
 immediately. A WARP reconnect discards unfinished lookups and dials. Numeric
 server addresses skip DNS.
 
-When an app chooses its own DNS server, Usque sends permitted UDP/53 queries
+When an app chooses its own DNS server, Transque sends permitted UDP/53 queries
 from the TUN or local SOCKS5 listener over TCP to that server through the final
 proxy. The TUN requires an IPv4 server. This works even when the proxy cannot
 carry ordinary UDP. If the proxy refuses port 53, the query fails without
@@ -354,7 +354,7 @@ URL 或嵌入凭据。展开 **DNS** 可选择传输方式；可选的 TCP DNS �
 例如 `[2001:db8::1]:443` 和 `http://[2001:db8::1]/`。
 
 有些代理会接受 IPv6 CONNECT，却无法转发 IPv6 流量。因此在 VPN 模式下，
-Usque 仅通过 HTTP 和 SOCKS5 出口转发 IPv4。分流 DNS 在没有可用 IPv6
+Transque 仅通过 HTTP 和 SOCKS5 出口转发 IPv4。分流 DNS 在没有可用 IPv6
 目标时，为 AAAA 查询返回成功的空应答（NODATA）。解析出的 IPv6 地址仍可
 匹配直连规则。TUN 对需要经代理转发的 IPv6 TCP 和 UDP 流量分别返回
 TCP 重置和 ICMPv6 不可达应答，并限制应答速率。
@@ -365,7 +365,7 @@ Android 只为 VPN 分配 IPv4 地址，同时保留双栈捕获路由。桌面�
 
 HTTP 与 SOCKS5 出口会自动让网页优先使用 TCP，拦截代理路径上的应用 UDP/443。
 现有开关显示“由当前连接自动管理”，保留原手动设置，退出这两类出口后恢复原设置。
-直连流量、DNS 转换、其他 UDP 端口及 Usque 自身的 HTTP/3 传输保持原有行为。
+直连流量、DNS 转换、其他 UDP 端口及 Transque 自身的 HTTP/3 传输保持原有行为。
 TUN 会对拒绝的数据报和明确的转发失败返回限速的 ICMP 错误；本地 SOCKS5 仍保留
 仅供 DNS 的关联，由客户端自行决定回退方式，SOCKS5 无法逐数据报回复错误。
 
@@ -380,13 +380,13 @@ TUN 会对拒绝的数据报和明确的转发失败返回限速的 ICMP 错误�
 UDP 关联超时后，能力状态仍为未知；服务器接受关联后也可能静默丢包。这两种情况
 都不会触发直连或仅 WARP 回退。
 显式 GEO、LAN/CIDR 及 Android 应用旁路仍是用户指定的例外。仅代理模式只覆盖
-发送到 Usque 本地监听器的流量，未使用这些监听器的应用流量不在代理保护范围内。
+发送到 Transque 本地监听器的流量，未使用这些监听器的应用流量不在代理保护范围内。
 
 VPN 防护从原生阻断成功安装开始，覆盖 HTTP/SOCKS 会话及其受保护交接期间接管的
-流量。显式直连和应用排除不属于这一范围。Usque 不会修改浏览器通过 WebRTC 等接口
+流量。显式直连和应用排除不属于这一范围。Transque 不会修改浏览器通过 WebRTC 等接口
 暴露给网页的本机网卡地址，因此网页仍可能看到代理出口以外的地址。
 
-HTTP/SOCKS5 出口通过最终代理解析域名。选择**自动**时，使用 Usque 本地 HTTP 或
+HTTP/SOCKS5 出口通过最终代理解析域名。选择**自动**时，使用 Transque 本地 HTTP 或
 SOCKS5 监听器的应用会把域名直接交给最终代理（CONNECT 目标或 SOCKS5 域名地址），
 由代理解析，与其他代理客户端一致。部分代理只接受域名目标，这样也省去每次建连前的
 多次嵌套往返。存在按 IP 匹配的路由规则时仍先解析域名。TUN 流量、下述查询及明确
@@ -398,7 +398,7 @@ SOCKS5 监听器的应用会把域名直接交给最终代理（CONNECT 目标�
 | **加密 DNS · Cloudflare** | 始终在本地使用上述 Cloudflare DoH 解析，本地代理客户端的域名也不例外。 |
 | **TCP DNS** | 始终在本地解析，通过 TCP 查询填写的数字地址；留空时使用继承的服务器。 |
 
-Usque 先选择 DNS 传输方式，再过滤服务器地址。默认 DoH 经代理使用 IPv4
+Transque 先选择 DNS 传输方式，再过滤服务器地址。默认 DoH 经代理使用 IPv4
 引导地址。DoH 失败不会改用明文 DNS 或其他出口。切换选项时保留自定义
 服务器草稿，保存 DoH 时不提交该列表。
 
@@ -406,16 +406,16 @@ Usque 先选择 DNS 传输方式，再过滤服务器地址。默认 DoH 经代�
 TCP 查询这组服务器，请明确选择 **TCP DNS**。其他出口保持自身 DNS 设置。
 旧引擎仅支持 TCP。
 
-使用 TCP DNS 时，Usque 优先使用代理链中配置的 IPv4 服务器。若列表为空或
+使用 TCP DNS 时，Transque 优先使用代理链中配置的 IPv4 服务器。若列表为空或
 仅含 IPv6 地址，则经同一代理查询配置文件中的 IPv4 DNS 服务器。两个列表
 都没有 IPv4 服务器时，解析失败。
 
-代理服务器自身的域名由 WARP 会话单独解析。只要有一个地址族可用，Usque 就能
+代理服务器自身的域名由 WARP 会话单独解析。只要有一个地址族可用，Transque 就能
 开始连接。若先收到 IPv6 地址而 IPv4 查询仍在进行，剩余时间充足时最多等 25 ms
 以优先使用 IPv4。若 IPv6 连接还未完成，此时返回的 IPv4 地址可立即参与竞速。
 WARP 重连会取消未完成的查询和连接尝试。服务器填数字地址时跳过 DNS。
 
-应用自行指定 DNS 服务器时，Usque 将 TUN 或本地 SOCKS5 收到的、符合规则的
+应用自行指定 DNS 服务器时，Transque 将 TUN 或本地 SOCKS5 收到的、符合规则的
 UDP/53 查询经最终代理以 TCP 发往原服务器。TUN 要求该服务器使用 IPv4 地址。
 即使代理不支持普通 UDP，这些查询仍可使用。若代理拒绝连接 53 端口，查询失败，
 不会切换到 DoH 或本机 DNS。
@@ -480,7 +480,7 @@ require a client certificate. `setenv CLIENT_CERT 0` explicitly selects that mod
 rejected. Other `setenv` options are unsupported. `mssfix 0` disables OpenVPN
 Core's MSS rewriting; positive values 576–65535 support an optional `mtu` or
 `fixed` modifier. Zero does not accept a modifier. For OpenVPN UDP over
-CONNECT-IP H2 or H3, Usque independently caps TCP MSS to allow for nested
+CONNECT-IP H2 or H3, Transque independently caps TCP MSS to allow for nested
 encapsulation, including when `mssfix 0` is present.
 
 TUN, TLS 1.2 or newer and server-certificate verification are required. TAP,
@@ -513,7 +513,7 @@ remote 候选；保留各端点的地址族限制。默认按文件顺序尝试�
 纯用户名/密码配置可以不带客户端证书；支持精确的 `setenv CLIENT_CERT 0/1`，
 与证书矛盾时拒绝。`mssfix 0` 关闭 OpenVPN Core 自身的 MSS 修改；正数范围为
 576–65535，支持可选的 `mtu` 或 `fixed` 修饰符。OpenVPN UDP 通过 CONNECT-IP H2
-或 H3 连接时，Usque 另按嵌套封装开销限制 TCP MSS，此上限也适用于 `mssfix 0`。
+或 H3 连接时，Transque 另按嵌套封装开销限制 TCP MSS，此上限也适用于 `mssfix 0`。
 仍不支持 TAP、外部文件、脚本、插件或 MFA/SSO。
 WireGuard 首版支持标准单 Peer 和部分 AllowedIPs；范围之外的代理流量被拒绝，
 显式直连规则仍生效。局部网络配置不能访问公网探测服务时，出口信息可能不可用，
@@ -607,7 +607,7 @@ inner IP packet, accounting for padding to a 16-byte boundary. OpenVPN allows
 payload limit also subtracts the inner IP and TCP headers. Smaller segments
 can avoid outer fragmentation but may increase the number of TCP segments.
 
-Usque preserves smaller MSS values and skips authenticated or fragmented SYN
+Transque preserves smaller MSS values and skips authenticated or fragmented SYN
 packets. Existing connections keep their negotiated MSS. This leaves the final
 interface MTU, saved settings, direct rules, TCP exits and ordinary UDP unchanged.
 
@@ -617,11 +617,11 @@ OpenVPN UDP 和 WireGuard 在 CONNECT-IP H2、H3 下采用相同的 TCP MSS 上�
 为数据通道开销预留 128 字节，完整内层 IP 包上限分别为 1,124 或 1,104 字节。
 TCP 载荷还需扣除内层 IP 和 TCP 头。较小的分段能减少外层分片，也可能增加 TCP 段数。
 
-Usque 保留更小的 MSS，跳过带 TCP 认证选项或已分片的 SYN。已建立的连接继续采用
+Transque 保留更小的 MSS，跳过带 TCP 认证选项或已分片的 SYN。已建立的连接继续采用
 协商好的 MSS。最终接口 MTU、保存的设置、直连规则、TCP 出口及普通 UDP 均不受影响。
 
 When a protocol UDP datagram exceeds the private WARP MTU, IPv4 uses smoltcp
-fragmentation and IPv6 uses Usque's private UDP fragmentation path. Enabling
+fragmentation and IPv6 uses Transque's private UDP fragmentation path. Enabling
 a chain reconnects an existing WARP session if its MTU differs.
 
 | Resource | Limit and behavior |
@@ -669,7 +669,7 @@ WireGuard 上行等待发送时仍可向应用交付解密后的 IP 包。如果
 ### Read-ahead and batching / 预读与批量收发
 
 HTTP CONNECT reads up to 4 KiB at a time. If the final response and application
-data arrive together, Usque delivers the extra bytes first and counts them once.
+data arrive together, Transque delivers the extra bytes first and counts them once.
 OpenVPN and WireGuard send up to 16 ready packets or 16 KiB from one connection
 generation at a time. OpenVPN TCP includes the two-byte length per frame in
 that budget and flushes after each batch. A larger legal frame travels alone.
@@ -678,7 +678,7 @@ These limits reduce repeated work when data is already queued. Actual throughput
 and latency depend on the path, peer and backpressure. See the
 [TCP buffer tiers](network-quality-metrics.md#chain-tcp-buffers) for memory costs.
 
-HTTP CONNECT 每次最多读取 4 KiB。最终响应与应用数据一同到达时，Usque 会先交付
+HTTP CONNECT 每次最多读取 4 KiB。最终响应与应用数据一同到达时，Transque 会先交付
 多读的应用字节，且只计入流量一次。OpenVPN 与 WireGuard 每批只发送同一连接代次
 已经就绪的数据，最多 16 包或 16 KiB。OpenVPN TCP 的每帧两字节长度也计入上限，
 每批结束立即刷新，超过批次上限的合法大帧单独发送。控制帧会结束当前批次，单帧
@@ -775,7 +775,7 @@ The explicit clear-all-data workflow removes these objects after disconnecting.
 | Component | Pin / purpose | License |
 | --- | --- | --- |
 | [BoringTun](https://docs.rs/crate/boringtun/0.7.1) | `=0.7.1`, Rust protocol API, default features disabled | BSD-3-Clause |
-| [X25519 Dalek](../third_party/x25519-dalek-2.0.1/USQUE-PATCH.md) | `2.0.1` wrapper with a manifest-only override to resolve `curve25519-dalek =5.1.0` | BSD-3-Clause |
+| [X25519 Dalek](../third_party/x25519-dalek-2.0.1/TRANSQUE-PATCH.md) | `2.0.1` wrapper with a manifest-only override to resolve `curve25519-dalek =5.1.0` | BSD-3-Clause |
 | OpenVPN 3 Core + Mbed TLS | Existing embedded native bridge; TCP and UDP | OpenVPN 3 Core used under MPL-2.0 (offered as AGPL-3.0-only or MPL-2.0); Mbed TLS used under Apache-2.0; see [native source notices](VPN_GATE.md#sources-licenses-and-validation) |
 | [flutter_svg](https://pub.dev/packages/flutter_svg/versions/2.5.1) | `2.5.1`, local SVG assets | MIT |
 | smoltcp | `=0.14.0`, 16 KiB transmit fragmentation buffer and eight IPv4 reassembly slots | 0BSD |
@@ -784,7 +784,7 @@ Cargo and Flutter lockfiles contain transitive versions and checksums. BoringTun
 CLI, OS tunnel/device layer, JNI and C FFI features are not enabled. The
 `wireguard` feature defaults on in both desktop and Android crates and can be
 disabled for native size comparison. The editable monochrome SVGs in
-`apps/usque_gui/assets/icons/` were supplied by the project maintainer:
+`apps/transque_gui/assets/icons/` were supplied by the project maintainer:
 `openvpn.svg` and `wireguard.svg` use a 24×24 viewBox, and `warp-wireguard.svg`
 keeps its original `viewBox="120 80 250 330"`. OpenVPN's 32×32 path is scaled
 proportionally by 0.75. `proton-vpn.svg`, also supplied by the maintainer, uses
@@ -803,7 +803,7 @@ testing use the isolated runners described in [Contributing](../CONTRIBUTING.md)
 
 ## Imported record compatibility / 导入记录兼容
 
-The [shared configuration](../crates/usque-core/src/config/mod.rs) stores chain
+The [shared configuration](../crates/transque-core/src/config/mod.rs) stores chain
 configuration references, plus the
 optional **WARP via WireGuard** endpoint override (`ChainExitSettings` IPC fields
 5/6). HTTP/SOCKS5 records use version 5, appending `dns_transport` (`auto`, `doh`, `tcp`);

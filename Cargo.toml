@@ -8,36 +8,36 @@ exclude = [
     "third_party/x25519-dalek-2.0.1",
 ]
 members = [
-    "crates/usque-agent",
-    "crates/usque-android",
-    "crates/usque-core",
-    "crates/usque-engine",
-    "crates/usque-geo",
-    "crates/usque-http-body",
-    "crates/usque-ipc",
-    "crates/usque-macos-runtime",
-    "crates/usque-openvpn",
-    "crates/usque-platform",
-    "crates/usque-protocol",
-    "crates/usque-transport",
-    "crates/usque-update",
-    "crates/usque-uninstall",
+    "crates/transque-agent",
+    "crates/transque-android",
+    "crates/transque-core",
+    "crates/transque-engine",
+    "crates/transque-geo",
+    "crates/transque-http-body",
+    "crates/transque-ipc",
+    "crates/transque-macos-runtime",
+    "crates/transque-openvpn",
+    "crates/transque-platform",
+    "crates/transque-protocol",
+    "crates/transque-transport",
+    "crates/transque-update",
+    "crates/transque-uninstall",
 ]
 default-members = [
-    "crates/usque-agent",
-    "crates/usque-android",
-    "crates/usque-core",
-    "crates/usque-engine",
-    "crates/usque-geo",
-    "crates/usque-http-body",
-    "crates/usque-ipc",
-    "crates/usque-macos-runtime",
-    "crates/usque-openvpn",
-    "crates/usque-platform",
-    "crates/usque-protocol",
-    "crates/usque-transport",
-    "crates/usque-update",
-    "crates/usque-uninstall",
+    "crates/transque-agent",
+    "crates/transque-android",
+    "crates/transque-core",
+    "crates/transque-engine",
+    "crates/transque-geo",
+    "crates/transque-http-body",
+    "crates/transque-ipc",
+    "crates/transque-macos-runtime",
+    "crates/transque-openvpn",
+    "crates/transque-platform",
+    "crates/transque-protocol",
+    "crates/transque-transport",
+    "crates/transque-update",
+    "crates/transque-uninstall",
 ]
 
 [workspace.package]
@@ -45,8 +45,8 @@ version = "0.4.1"
 edition = "2024"
 rust-version = "1.97.1"
 license = "MIT"
-repository = "https://github.com/GeorgeXie2333/usque-app"
-authors = ["Usque contributors"]
+repository = "https://github.com/GeorgeXie2333/transque-app"
+authors = ["Transque contributors"]
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

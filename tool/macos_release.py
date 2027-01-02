@@ -24,7 +24,7 @@ from macos_package import (
     sign_app,
 )
 
-VOLUME_NAME = "Usque"
+VOLUME_NAME = "Transque"
 
 
 def verify_signature(path: Path, fingerprint: str) -> None:
@@ -42,7 +42,7 @@ def sign_connector(
     """Sign the Cloudflare Tunnel connector, a separate download the Engine starts itself."""
     inspect_macho(connector, arch)
     output.mkdir(parents=True, exist_ok=True)
-    signed = output / f"usque-connector-macos-{arch}"
+    signed = output / f"transque-connector-macos-{arch}"
     with tempfile.TemporaryDirectory(dir=output) as directory:
         candidate = Path(directory) / signed.name
         shutil.copy2(connector, candidate)
@@ -63,13 +63,13 @@ def check_source(app: Path, arch: str, tag: str, build_number: str) -> str:
     name = artifact_name(version, arch)
     if (
         tag != f"v{version}"
-        or info.get("UsqueReleaseVersion") != version
+        or info.get("TransqueReleaseVersion") != version
         or info.get("CFBundleShortVersionString") != version.partition("-")[0]
         or not (build_number.isascii() and build_number.isdecimal() and build_number[0] != "0")
         or info.get("CFBundleVersion") != build_number
-        or info.get("UsqueTestTunEnabled") is not False
-        or info.get("UsqueAgentServiceIncluded") is not True
-        or info.get("UsqueNetworkPrototypeIncluded") is not False
+        or info.get("TransqueTestTunEnabled") is not False
+        or info.get("TransqueAgentServiceIncluded") is not True
+        or info.get("TransqueNetworkPrototypeIncluded") is not False
     ):
         raise ValueError("The release requires the exact tagged ordinary Agent build")
     return name
@@ -92,7 +92,7 @@ def create_image(
         work = Path(directory)
         volume = work / "volume"
         volume.mkdir()
-        bundled = volume / "Usque.app"
+        bundled = volume / "Transque.app"
         shutil.copytree(app, bundled, symlinks=True)
         sign_app(bundled, identity, keychain)
 

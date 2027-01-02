@@ -12,13 +12,13 @@ successful connections to public VPN Gate volunteers.
 
 Open **Proxy → Chain proxy → VPN Gate** and use **Refresh list**. macOS follows
 the [shared download policy](VPN_GATE.md#directory-and-saved-configuration)
-for the list and for missing node configurations. While disconnected, Usque
+for the list and for missing node configurations. While disconnected, Transque
 tries direct HTTPS first. If that fails, it can open a temporary WARP session
 with the active account. This keeps saved chain settings intact. While
 connected, downloads use the current exit and can retry through the existing
 WARP underlay. They never switch to direct HTTPS during a session.
 
-Before a disconnected download, Usque checks for retained VPN ownership and
+Before a disconnected download, Transque checks for retained VPN ownership and
 unfinished proxy cleanup. An installed background service must confirm a
 clean state. If cleanup is pending, retry **Disconnect**. Cached preparation
 and favorites remain local even if a cached file disappears during the job.

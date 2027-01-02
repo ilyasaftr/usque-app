@@ -26,12 +26,12 @@ go.work.sum
 .env.*
 !.env.example
 
-# Usque specific
+# Transque specific
 /AGENTS.md
 /.claude/
 config*.json*
-/usque
-usque.exe
+/transque
+transque.exe
 dist/.vscode/
 .vscode/
 

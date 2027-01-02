@@ -127,22 +127,22 @@ run().then(value=>process.stdout.write(JSON.stringify(value))).catch(()=>{
 class NativeBridgeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.temporary = tempfile.TemporaryDirectory(prefix="usque-native-bridge-")
+        cls.temporary = tempfile.TemporaryDirectory(prefix="transque-native-bridge-")
         cls.addClassCleanup(cls.temporary.cleanup)
         directory = Path(cls.temporary.name)
         helper = directory / "script.cc"
         executable = directory / "script"
         digest = hashlib.sha256(FIXTURE["challenge"].encode()).hexdigest()
-        header = ROOT / "apps/usque_gui/native/proton_verification.h"
+        header = ROOT / "apps/transque_gui/native/proton_verification.h"
         helper.write_text(
             f"#include {json.dumps(str(header))}\n"
             "#include <iostream>\n"
-            "int main(int argc,char**){usque::proton::Handoff h;"
+            "int main(int argc,char**){transque::proton::Handoff h;"
             f"h.expires={EXPIRES_MS};h.digest={json.dumps(digest)};h.url={json.dumps(URL)};"
             'h.methods={"captcha","email"};if(argc>1){'
-            "if(!usque::proton::CaptchaOnly(h))return 2;"
-            f"std::cout<<usque::proton::CaptchaScript(h,{json.dumps(FIXTURE['nonce'])});"
-            "}else{std::cout<<usque::proton::Script(h,"
+            "if(!transque::proton::CaptchaOnly(h))return 2;"
+            f"std::cout<<transque::proton::CaptchaScript(h,{json.dumps(FIXTURE['nonce'])});"
+            "}else{std::cout<<transque::proton::Script(h,"
             + json.dumps(
                 "window.webkit.messageHandlers.proton.postMessage("
                 f"JSON.stringify({{nonce:'{FIXTURE['nonce']}',message}}));"
@@ -170,7 +170,7 @@ class NativeBridgeTest(unittest.TestCase):
             ).stdout
         source = (
             ROOT
-            / "apps/usque_gui/android/app/src/main/kotlin/io/github/georgexie2333/usque/ProtonVerificationSession.kt"
+            / "apps/transque_gui/android/app/src/main/kotlin/net/klawu/transque/ProtonVerificationSession.kt"
         ).read_text(encoding="utf-8")
         template = source.split('return """', 1)[1].split('""".trimIndent()', 1)[0]
         cls.scripts["android"] = textwrap.dedent(template).replace(

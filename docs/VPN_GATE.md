@@ -7,8 +7,8 @@ is no separate VPN Gate settings page. Refresh, filters and favorites remain
 available in that editor.
 
 VPN Gate lets you use a volunteer server as the final Internet exit on
-Windows, Linux, macOS, Android and Android TV. Choose a country and let Usque
-find a working server, or pick one server yourself. Usque reaches that server through the WARP tunnel.
+Windows, Linux, macOS, Android and Android TV. Choose a country and let Transque
+find a working server, or pick one server yourself. Transque reaches that server through the WARP tunnel.
 
 On macOS, release DMGs support VPN Gate in both local proxy mode and (starting
 in v0.4.0, after installing the bundled background service) system-wide TUN
@@ -21,7 +21,7 @@ browse the cached list and prepare or favorite cached configurations. See
 ## Temporary use for regional WARP
 
 For [WARP exit region](WARP_EXIT_REGION.md), VPN Gate carries only the setup of
-a separate HTTP/3 session. Usque tears down the volunteer tunnel and its
+a separate HTTP/3 session. Transque tears down the volunteer tunnel and its
 underlying MASQUE session before checking WARP. **Smart** requires the requested
 region and races available sources. Manual mode shows the volunteer server's
 observed country at setup. Download the first list from **Server sources**.
@@ -47,7 +47,7 @@ The long-lived chain behavior described below applies when **Chain proxy** is on
 
 On **Home**, select the exit under the connection status and choose **Chain
 proxy** to switch between VPN Gate countries and saved configurations directly.
-The first time you choose a chain exit there, Usque explains that the server's
+The first time you choose a chain exit there, Transque explains that the server's
 operator can see the addresses you visit and any unencrypted content.
 
 ## Country instead of a server
@@ -70,10 +70,10 @@ current list:
   the saved list is used. When every server of a round failed, the list is
   refreshed once more and only newly listed servers are tried.
 - Servers that failed are skipped for 30 minutes unless the list reports a newer
-  success. Usque keeps this in memory only and never writes the addresses to logs.
+  success. Transque keeps this in memory only and never writes the addresses to logs.
 - Reconnecting within the same connection returns to the server that worked, so
   the exit IP stays stable. A new connection chooses again.
-- Usque never switches to another country. When a refreshed list has no server
+- Transque never switches to another country. When a refreshed list has no server
   left in the country, the connection stops and asks for another exit.
 
 If a round finds no server, a continuous connection starts another one at least
@@ -82,7 +82,7 @@ or configuration download that was cut off with WARP is repeated once WARP is
 back. If the primary source stalls, the mirrors take over after four seconds and
 stay in use for the rest of the round.
 
-When an established server drops while WARP still works, Usque switches to the
+When an established server drops while WARP still works, Transque switches to the
 next server inside the running session. Proxied traffic stays blocked in the
 meantime. A full round of servers that fail, or drop again right away, ends the
 connection as a terminal failure. A selected server is never replaced by
@@ -203,7 +203,7 @@ the probe cancels pending requests and retries for the old session.
 ## Directory and saved configuration
 
 The mirror's [cumulative pool contract](https://github.com/GeorgeXie2333/vpngate-list-mirror/blob/main/docs/pool.md)
-is validated in `usque-core::vpngate`. Discovery requests Raw
+is validated in `transque-core::vpngate`. Discovery requests Raw
 `main/pool/latest.json`, then races the five complete, validated CDN responses
 at `cdn`, `fastly`, `gcore`, `testingcf` and `quantil.jsdelivr.net`, using
 `@latest/pool/latest.json`. A fast invalid response cannot win.
@@ -228,9 +228,9 @@ index and completed files. Failures preserve the previous cache.
 On all platforms, manual refreshes and downloads of missing server
 configurations use the current exit first while connected. A retry uses the
 same session's WARP underlay. Neither step switches to the physical network.
-When disconnected and platform protection permits it, Usque tries direct
+When disconnected and platform protection permits it, Transque tries direct
 HTTPS first. The directory hosts can then see your network's public IP.
-Only if that attempt fails does Usque open a temporary WARP session with the
+Only if that attempt fails does Transque open a temporary WARP session with the
 active account. It creates no user listener, TUN or system proxy and closes
 on success, failure or cancellation. Jobs cancel on
 account/lifecycle changes. Each request has a five-second connection deadline
@@ -239,14 +239,14 @@ are disabled.
 
 Direct and tunneled VPN Gate requests send `Accept-Encoding: br, gzip;q=0.8`
 for the index, directory files and node configurations. Mirrors can return
-Brotli (preferred), gzip or uncompressed data in the same request. Usque
+Brotli (preferred), gzip or uncompressed data in the same request. Transque
 decodes a single standard Brotli stream or gzip member as it arrives. It
 rejects invalid or truncated streams, trailing bytes, stacked encodings and
 unsupported encodings such as zstd. A decoding failure follows the usual
 mirror fallback rules and cannot replace a valid cache.
 The same limits apply separately to the HTTP body and to the decompressed
 JSON. Each index can be up to 64 KiB, each directory file up to 16 MiB and
-each configuration JSON up to 256 KiB. Usque checks the original JSON bytes
+each configuration JSON up to 256 KiB. Transque checks the original JSON bytes
 against the pinned lengths and hashes after decompression. The pool still
 allows up to 5,000 nodes and each decoded OpenVPN configuration up to 128 KiB.
 
@@ -326,7 +326,7 @@ their own node metadata and configuration hashes.
 
 ## Native implementation and verification
 
-`usque-openvpn` embeds OpenVPN 3 Core 3.11.8 at
+`transque-openvpn` embeds OpenVPN 3 Core 3.11.8 at
 `4f3bdef73245d4ee9e8216c5d65baccc9568f6ef`, C++17 and Mbed TLS 3.6.7. Its C ABI
 exchanges bounded packets and typed events with a dedicated core thread.
 Transport generation checks reject old callbacks. Native input and output are
@@ -363,7 +363,7 @@ Mbed TLS authenticates the OpenVPN CA chain and configured OpenVPN certificate
 constraints, rather than assuming an HTTPS DNS SAN for a numeric VPN remote.
 Compatibility patches explicitly select CBC PKCS#7 padding and enforce TLS
 version limits. The complete patch rationale is in
-[the upstream patch record](../third_party/openvpn3-3.11.8/USQUE-PATCH.md).
+[the upstream patch record](../third_party/openvpn3-3.11.8/TRANSQUE-PATCH.md).
 
 ## Lifecycle, cleanup and privacy
 
@@ -463,7 +463,7 @@ available from the VPN Gate page. Release SPDX generation includes these native
 packages, which Cargo/Gradle inventories alone do not discover.
 
 Use the complete [change-scoped checks](../CONTRIBUTING.md). Native protocol
-tests additionally run with `cargo test -p usque-openvpn --features interop-test
+tests additionally run with `cargo test -p transque-openvpn --features interop-test
 --locked` after initializing the supported Windows build environment. The
 memory peer uses public test identities, TLS 1.2, CBC/SHA1, UDP-shaped IP packets,
 rekeying and terminal authentication failures; it opens no OS sockets or TUN.

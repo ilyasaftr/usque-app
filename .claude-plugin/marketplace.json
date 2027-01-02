@@ -1,23 +1,23 @@
 {
-  "name": "usque-app",
-  "description": "Coding assistant skills for usque-app contributors.",
+  "name": "transque-app",
+  "description": "Coding assistant skills for transque-app contributors.",
   "owner": {
     "name": "GeorgeXie2333"
   },
   "plugins": [
     {
-      "name": "usque-app",
-      "displayName": "Usque App",
-      "source": "./plugins/usque-app",
-      "description": "Development, testing, workstation safety, and packaging skills for contributors to the usque-app repository.",
+      "name": "transque-app",
+      "displayName": "Transque App",
+      "source": "./plugins/transque-app",
+      "description": "Development, testing, workstation safety, and packaging skills for contributors to the transque-app repository.",
       "version": "0.1.0",
       "author": {
         "name": "GeorgeXie2333"
       },
-      "homepage": "https://github.com/GeorgeXie2333/usque-app",
+      "homepage": "https://github.com/GeorgeXie2333/transque-app",
       "category": "development",
       "keywords": [
-        "usque-app",
+        "transque-app",
         "warp",
         "masque",
         "vpn",

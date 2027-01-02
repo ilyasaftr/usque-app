@@ -138,14 +138,14 @@ Either way, these rules hold in the engine:
 
 ## Branch discipline (maintainer)
 
-- Fork: `ilyasaftr/usque-app`. All Transque work lives on branch `transque`.
+- Fork: `ilyasaftr/transque-app`. All Transque work lives on branch `transque`.
 - `transque` is never merged into `main`, and `main` is never merged into
   `transque`. `main` in the fork is a pristine mirror of upstream
-  (`GeorgeXie2333/usque-app`) kept only as a rebase base and diff reference.
+  (`GeorgeXie2333/transque-app`) kept only as a rebase base and diff reference.
   No PRs from `transque` to upstream; upstream issue #248 (user-account
   Firefox helper) is a different design and gets no comment from this work.
 - Keep the fork delta minimal and enumerable: new module(s) under
-  `crates/usque-transport/src/exit_region/` (e.g. `mozilla.rs`), one new
+  `crates/transque-transport/src/exit_region/` (e.g. `mozilla.rs`), one new
   `Helper` variant in `relay.rs`, additive proto fields only,
   `services/transque-mozilla-broker/`, this doc, and tests. Every upstream
   file touched is listed with one line each: file, why, rebase risk. If a
@@ -162,7 +162,7 @@ Either way, these rules hold in the engine:
 
 1. `git fetch upstream`; note the new `upstream/main` head; read upstream
    commits touching the delta files (`exit_region/`, `relay.rs`,
-   `smart.rs`, `socket.rs` egress leases, `proto/usque/v1/control.proto`,
+   `smart.rs`, `socket.rs` egress leases, `proto/transque/v1/control.proto`,
    macOS agent `firewall.rs`/`transaction.rs`) before rebasing.
 2. `git checkout transque && git rebase upstream/main`. Resolve conflicts
    only inside delta files; a conflict in shared logic means upstream moved

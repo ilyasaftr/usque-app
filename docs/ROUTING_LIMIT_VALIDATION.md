@@ -76,7 +76,7 @@ editor search, paging, error visibility and a 600-line paste.
 
 ## Hosted emulator acceptance
 
-Run [45567942499](https://github.com/GeorgeXie2333/usque-app/actions/runs/45567942499)
+Run [45567942499](https://github.com/GeorgeXie2333/transque-app/actions/runs/45567942499)
 at `087f7931` passed on both devices with no connection retries. After the
 per-app phases recorded in
 [ANDROID_PER_APP_VALIDATION.md](ANDROID_PER_APP_VALIDATION.md), which passed
@@ -101,21 +101,21 @@ Earlier runs on this branch, each fixed in the harness only:
 
 | Run | Commit | Result and cause |
 | --- | --- | --- |
-| [45559897787](https://github.com/GeorgeXie2333/usque-app/actions/runs/45559897787) | `2ec5b1d6` | Failed: `1.1.1.1` redirects the trace to HTTPS; the phone search field has no label; TV typing sent blind deletes |
-| [45563293705](https://github.com/GeorgeXie2333/usque-app/actions/runs/45563293705) | `72d558cb` | Failed: the save bar says Apply changes; the direct trace timed out over IPv6 |
-| [45565927700](https://github.com/GeorgeXie2333/usque-app/actions/runs/45565927700) | `59b51191` | Phone passed; TV per-app phase read a busy screen as a finished edit |
+| [45559897787](https://github.com/GeorgeXie2333/transque-app/actions/runs/45559897787) | `2ec5b1d6` | Failed: `1.1.1.1` redirects the trace to HTTPS; the phone search field has no label; TV typing sent blind deletes |
+| [45563293705](https://github.com/GeorgeXie2333/transque-app/actions/runs/45563293705) | `72d558cb` | Failed: the save bar says Apply changes; the direct trace timed out over IPv6 |
+| [45565927700](https://github.com/GeorgeXie2333/transque-app/actions/runs/45565927700) | `59b51191` | Phone passed; TV per-app phase read a busy screen as a finished edit |
 
 ## Not run
 
-- Physical Android devices (`usque-android-device`): the boot receiver and
+- Physical Android devices (`transque-android-device`): the boot receiver and
   Always-on restarts with the largest rule set, low-memory TV hardware and a
   physical remote. The emulator acceptance covers the connect, save and
   settings-event handoffs only.
 - Windows Rust clippy and tests (`tool/build_windows_rust_release.ps1`):
   not authorized for this task.
-- `usque-performance-lab`: memory and CPU with 8192 rules on low-end Android
+- `transque-performance-lab`: memory and CPU with 8192 rules on low-end Android
   TV and desktop, including the settings result size on each event.
-- `usque-network-observer`: DIRECT/REJECT behavior with a maximum rule set.
+- `transque-network-observer`: DIRECT/REJECT behavior with a maximum rule set.
 - macOS native validation.
 
 ## 中文摘要

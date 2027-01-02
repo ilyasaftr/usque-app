@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed signed-artifact manifest contract for Usque releases.
+"""Fail-closed signed-artifact manifest contract for Transque releases.
 
 Tunnel Host validation is opt-in and offline. The protected release workflow
 opts in: it stages and publishes 16 installers and packages plus six Tunnel Host
@@ -33,7 +33,7 @@ CARGO_WORKSPACE_PACKAGE_PATTERN = re.compile(
 )
 CARGO_VERSION_PATTERN = re.compile(r"^version\s*=\s*[\"']([^\"']+)[\"']\s*$", re.MULTILINE)
 FLUTTER_VERSION_PATTERN = re.compile(r"^version:\s*([^\s+]+)\+([0-9]+)\s*$", re.MULTILINE)
-APP_VERSION_PATTERN = re.compile(r"^\s*'app_version':\s*'Usque ([^']+)',\s*$", re.MULTILINE)
+APP_VERSION_PATTERN = re.compile(r"^\s*'app_version':\s*'Transque ([^']+)',\s*$", re.MULTILINE)
 APP_VERSION_KEY_PATTERN = re.compile(r"['\"]app_version['\"]\s*:")
 LOCALE_IMPORT_LINE_PATTERN = re.compile(r"^[ \t]*import\b[^\r\n]*", re.MULTILINE)
 LOCALE_IMPORT_PATTERN = re.compile(r"^import ['\"]([a-z][a-z0-9_]*\.dart)['\"];[ \t]*$")
@@ -110,24 +110,24 @@ def expected_artifact_names(
         raise ContractError(f"unsupported release tag: {tag}")
     expected: dict[str, tuple[str, str]] = {}
     for variant in WINDOWS_VARIANTS:
-        expected[f"usque-{tag}-windows-{variant}.exe"] = ("windows", variant)
-        expected[f"usque-{tag}-windows-{variant}.msi"] = ("windows", variant)
+        expected[f"transque-{tag}-windows-{variant}.exe"] = ("windows", variant)
+        expected[f"transque-{tag}-windows-{variant}.msi"] = ("windows", variant)
     for variant in ANDROID_VARIANTS:
-        expected[f"usque-{tag}-android-{variant}.apk"] = ("android", variant)
+        expected[f"transque-{tag}-android-{variant}.apk"] = ("android", variant)
     if include_linux:
         for architecture in ("amd64", "arm64"):
             for extension in ("AppImage", "deb", "rpm"):
-                expected[f"usque-{tag}-linux-{architecture}.{extension}"] = ("linux", architecture)
+                expected[f"transque-{tag}-linux-{architecture}.{extension}"] = ("linux", architecture)
     if include_macos:
         for architecture in ("arm64", "x86_64"):
-            expected[f"usque-{tag}-macos-{architecture}.dmg"] = ("macos", architecture)
+            expected[f"transque-{tag}-macos-{architecture}.dmg"] = ("macos", architecture)
     if include_tunnel_hosts:
         if not include_linux or not include_macos:
             raise ContractError("Tunnel Host requires a complete desktop candidate")
         for target in ("linux", "windows", "macos"):
             for arch in ("x86_64", "aarch64"):
                 variant = f"{target}-{arch}"
-                expected[f"usque-tunnel-host-{tag}-{variant}.utb"] = ("tunnel-host", variant)
+                expected[f"transque-tunnel-host-{tag}-{variant}.utb"] = ("tunnel-host", variant)
     return expected
 
 
@@ -154,7 +154,7 @@ def verify_tunnel_set(directory: Path, expected: dict[str, tuple[str, str]]) -> 
     actual = {
         p.name
         for p in directory.iterdir()
-        if p.suffix.lower() == ".utb" or p.name.lower().startswith("usque-tunnel-host-")
+        if p.suffix.lower() == ".utb" or p.name.lower().startswith("transque-tunnel-host-")
     }
     # Staging writes one SBOM beside each package. Every other sidecar is rejected.
     actual -= {f"{name}.spdx.json" for name in names}
@@ -243,7 +243,7 @@ def _highlight_layout(text: str, *, chinese: bool) -> list[list[str]]:
 
 def _validate_release_notes(text: str) -> None:
     headings = tuple(line for line in text.splitlines() if line.startswith("## "))
-    if headings != ("## Usque {{release_tag}}", *RELEASE_NOTES_REQUIRED_HEADINGS):
+    if headings != ("## Transque {{release_tag}}", *RELEASE_NOTES_REQUIRED_HEADINGS):
         raise ContractError("release-note headings must appear exactly once in the required order")
 
     highlights, downloads, *_ = RELEASE_NOTES_REQUIRED_HEADINGS
@@ -387,7 +387,7 @@ def verify_release_version(root: Path, tag: str, android_version_code: int) -> N
     if cargo_version != expected_version:
         raise ContractError(f"Cargo workspace version {cargo_version!r} does not match {tag!r}")
 
-    pubspec_path = root / "apps" / "usque_gui" / "pubspec.yaml"
+    pubspec_path = root / "apps" / "transque_gui" / "pubspec.yaml"
     pubspec_matches = FLUTTER_VERSION_PATTERN.findall(_read_text(pubspec_path))
     if len(pubspec_matches) != 1:
         raise ContractError(f"{pubspec_path} must contain one version name and build number")
@@ -399,7 +399,7 @@ def verify_release_version(root: Path, tag: str, android_version_code: int) -> N
             f"Android versionCode {flutter_build} does not match {android_version_code}"
         )
 
-    locale_directory = root / "apps" / "usque_gui" / "lib" / "core" / "l10n"
+    locale_directory = root / "apps" / "transque_gui" / "lib" / "core" / "l10n"
     registry_path = locale_directory / "catalogs.dart"
     # Feature translation tables are not full catalogs. Use the app's registry,
     # while still rejecting missing files/versions and unsupported import syntax.

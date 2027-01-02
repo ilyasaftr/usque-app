@@ -3,24 +3,24 @@
   xmlns="http://wixtoolset.org/schemas/v4/wxl"
   Culture="ar-SA">
   <String
-    Id="UsqueRemoveDataTitle"
+    Id="TransqueRemoveDataTitle"
     Value="خيارات الإزالة" />
   <String
-    Id="UsqueRemoveDataDescription"
+    Id="TransqueRemoveDataDescription"
     Value="اختر ما إذا كنت تريد الاحتفاظ بالبيانات لإعادة تثبيت لاحقة." />
   <String
-    Id="UsqueRemoveDataCheckbox"
+    Id="TransqueRemoveDataCheckbox"
     Value="حذف الملفات الشخصية والإعدادات والسجلات وذاكرة التخزين المؤقت وهويات WARP لمستخدم Windows هذا." />
   <String
-    Id="UsqueRemoveDataWarning"
+    Id="TransqueRemoveDataWarning"
     Value="لا يمكن التراجع عن هذا. اترك الخيار دون تحديد للاحتفاظ بالبيانات المحلية. لا يتأثر مستخدمو Windows الآخرون." />
   <String
-    Id="UsqueRepairTitle"
+    Id="TransqueRepairTitle"
     Value="الإصلاح غير مدعوم" />
   <String
-    Id="UsqueRepairDescription"
-    Value="قد يقطع الإصلاح حالة استرداد الشبكة المميزة. اختر إزالة لإلغاء تثبيت Usque ثم أعد تثبيته؛ تُحفظ بيانات المستخدم ما لم تختر الحذف صراحة. تثبيت إصدار أحدث مدعوم أيضًا." />
+    Id="TransqueRepairDescription"
+    Value="قد يقطع الإصلاح حالة استرداد الشبكة المميزة. اختر إزالة لإلغاء تثبيت Transque ثم أعد تثبيته؛ تُحفظ بيانات المستخدم ما لم تختر الحذف صراحة. تثبيت إصدار أحدث مدعوم أيضًا." />
   <String
-    Id="UsqueRepairOk"
+    Id="TransqueRepairOk"
     Value="موافق" />
 </WixLocalization>

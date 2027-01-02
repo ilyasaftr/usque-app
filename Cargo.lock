@@ -2997,6 +2997,91 @@ dependencies = [
 ]
 
 [[package]]
+name = "transque-agent"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "clap",
+ "core-foundation",
+ "ipnet",
+ "libc",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "transque-core",
+ "transque-ipc",
+ "transque-platform",
+ "uuid",
+ "windows-sys 0.61.2",
+ "winresource",
+]
+
+[[package]]
+name = "transque-android"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "ipnet",
+ "jni",
+ "libc",
+ "libloading 0.9.1",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "transque-core",
+ "transque-geo",
+ "transque-transport",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-core"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "bytes",
+ "flate2",
+ "futures",
+ "ipnet",
+ "jiff",
+ "libc",
+ "p256",
+ "p384",
+ "proptest",
+ "reqwest",
+ "ring",
+ "rustls",
+ "sec1",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "transque-geo",
+ "transque-http-body",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
 name = "transque-engine"
 version = "0.4.1"
 dependencies = [
@@ -3020,16 +3105,203 @@ dependencies = [
  "tokio-util",
  "tracing",
  "tracing-subscriber",
- "usque-agent",
- "usque-core",
- "usque-geo",
- "usque-ipc",
- "usque-macos-runtime",
- "usque-platform",
- "usque-transport",
+ "transque-agent",
+ "transque-core",
+ "transque-geo",
+ "transque-ipc",
+ "transque-macos-runtime",
+ "transque-platform",
+ "transque-transport",
  "uuid",
  "windows-sys 0.61.2",
  "zeroize",
+]
+
+[[package]]
+name = "transque-geo"
+version = "0.4.1"
+dependencies = [
+ "bytes",
+ "futures",
+ "http",
+ "ipnet",
+ "proptest",
+ "prost",
+ "regex",
+ "reqwest",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "transque-http-body",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "transque-http-body"
+version = "0.4.1"
+dependencies = [
+ "brotli-decompressor",
+ "flate2",
+ "futures",
+ "http",
+ "proptest",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-ipc"
+version = "0.4.1"
+dependencies = [
+ "bytes",
+ "libc",
+ "prost",
+ "prost-build",
+ "protoc-bin-vendored",
+ "serde",
+ "thiserror",
+]
+
+[[package]]
+name = "transque-macos-runtime"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "transque-core",
+ "transque-geo",
+ "transque-transport",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-openvpn"
+version = "0.4.1"
+dependencies = [
+ "bytes",
+ "cmake",
+ "thiserror",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-platform"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "core-foundation",
+ "libc",
+ "libloading 0.9.1",
+ "ring",
+ "security-framework",
+ "serde",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-protocol"
+version = "0.4.1"
+dependencies = [
+ "bytes",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "transque-transport"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "bcrypt",
+ "boring",
+ "boring-sys",
+ "boringtun",
+ "brotli-decompressor",
+ "bytes",
+ "crypto-bigint",
+ "curve25519-dalek",
+ "foreign-types",
+ "h2",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "libc",
+ "p256",
+ "proptest",
+ "quiche",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "smoltcp",
+ "socket2",
+ "subtle",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-boring",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+ "transque-core",
+ "transque-geo",
+ "transque-openvpn",
+ "transque-platform",
+ "transque-protocol",
+ "ts_netstack_smoltcp",
+ "uuid",
+ "webpki-roots",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "transque-uninstall"
+version = "0.4.1"
+dependencies = [
+ "cc",
+ "serde_json",
+ "thiserror",
+ "transque-platform",
+ "windows-sys 0.61.2",
+ "winresource",
+]
+
+[[package]]
+name = "transque-update"
+version = "0.4.1"
+dependencies = [
+ "clap",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "transque-core",
+ "transque-platform",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3096,278 +3368,6 @@ dependencies = [
  "idna",
  "percent-encoding",
  "serde",
-]
-
-[[package]]
-name = "usque-agent"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "bytes",
- "clap",
- "core-foundation",
- "ipnet",
- "libc",
- "security-framework",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "tempfile",
- "thiserror",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "usque-core",
- "usque-ipc",
- "usque-platform",
- "uuid",
- "windows-sys 0.61.2",
- "winresource",
-]
-
-[[package]]
-name = "usque-android"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "bytes",
- "ipnet",
- "jni",
- "libc",
- "libloading 0.9.1",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
- "tracing",
- "usque-core",
- "usque-geo",
- "usque-transport",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "usque-core"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "bytes",
- "flate2",
- "futures",
- "ipnet",
- "jiff",
- "libc",
- "p256",
- "p384",
- "proptest",
- "reqwest",
- "ring",
- "rustls",
- "sec1",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-util",
- "usque-geo",
- "usque-http-body",
- "uuid",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "usque-geo"
-version = "0.4.1"
-dependencies = [
- "bytes",
- "futures",
- "http",
- "ipnet",
- "proptest",
- "prost",
- "regex",
- "reqwest",
- "sha2",
- "tempfile",
- "thiserror",
- "tokio",
- "usque-http-body",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "usque-http-body"
-version = "0.4.1"
-dependencies = [
- "brotli-decompressor",
- "flate2",
- "futures",
- "http",
- "proptest",
- "tokio",
- "zeroize",
-]
-
-[[package]]
-name = "usque-ipc"
-version = "0.4.1"
-dependencies = [
- "bytes",
- "libc",
- "prost",
- "prost-build",
- "protoc-bin-vendored",
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "usque-macos-runtime"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "bytes",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-util",
- "usque-core",
- "usque-geo",
- "usque-transport",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "usque-openvpn"
-version = "0.4.1"
-dependencies = [
- "bytes",
- "cmake",
- "thiserror",
- "tokio",
- "zeroize",
-]
-
-[[package]]
-name = "usque-platform"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "core-foundation",
- "libc",
- "libloading 0.9.1",
- "ring",
- "security-framework",
- "serde",
- "sha2",
- "tempfile",
- "thiserror",
- "tokio",
- "uuid",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "usque-protocol"
-version = "0.4.1"
-dependencies = [
- "bytes",
- "proptest",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "usque-transport"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "bcrypt",
- "boring",
- "boring-sys",
- "boringtun",
- "brotli-decompressor",
- "bytes",
- "crypto-bigint",
- "curve25519-dalek",
- "foreign-types",
- "h2",
- "http",
- "http-body-util",
- "hyper",
- "hyper-util",
- "libc",
- "p256",
- "proptest",
- "quiche",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "sha2",
- "smoltcp",
- "socket2",
- "subtle",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-boring",
- "tokio-rustls",
- "tokio-util",
- "tracing",
- "ts_netstack_smoltcp",
- "usque-core",
- "usque-geo",
- "usque-openvpn",
- "usque-platform",
- "usque-protocol",
- "uuid",
- "webpki-roots",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "usque-uninstall"
-version = "0.4.1"
-dependencies = [
- "cc",
- "serde_json",
- "thiserror",
- "usque-platform",
- "windows-sys 0.61.2",
- "winresource",
-]
-
-[[package]]
-name = "usque-update"
-version = "0.4.1"
-dependencies = [
- "clap",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "usque-core",
- "usque-platform",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

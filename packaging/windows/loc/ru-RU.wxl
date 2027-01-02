@@ -3,24 +3,24 @@
   xmlns="http://wixtoolset.org/schemas/v4/wxl"
   Culture="ru-RU">
   <String
-    Id="UsqueRemoveDataTitle"
+    Id="TransqueRemoveDataTitle"
     Value="Параметры удаления" />
   <String
-    Id="UsqueRemoveDataDescription"
+    Id="TransqueRemoveDataDescription"
     Value="Выберите, сохранять ли данные для последующей переустановки." />
   <String
-    Id="UsqueRemoveDataCheckbox"
+    Id="TransqueRemoveDataCheckbox"
     Value="Удалить профили, параметры, журналы, кэш и идентичности WARP этого пользователя Windows." />
   <String
-    Id="UsqueRemoveDataWarning"
+    Id="TransqueRemoveDataWarning"
     Value="Это нельзя отменить. Оставьте параметр снятым, чтобы сохранить локальные данные. Другие пользователи Windows не затрагиваются." />
   <String
-    Id="UsqueRepairTitle"
+    Id="TransqueRepairTitle"
     Value="Восстановление не поддерживается" />
   <String
-    Id="UsqueRepairDescription"
-    Value="Восстановление может прервать привилегированное состояние восстановления сети. Выберите «Удалить», чтобы удалить Usque, затем установите его снова; данные пользователя сохраняются, если явно не выбрать удаление. Установка более нового выпуска также поддерживается." />
+    Id="TransqueRepairDescription"
+    Value="Восстановление может прервать привилегированное состояние восстановления сети. Выберите «Удалить», чтобы удалить Transque, затем установите его снова; данные пользователя сохраняются, если явно не выбрать удаление. Установка более нового выпуска также поддерживается." />
   <String
-    Id="UsqueRepairOk"
+    Id="TransqueRepairOk"
     Value="ОК" />
 </WixLocalization>

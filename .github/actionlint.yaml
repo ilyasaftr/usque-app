@@ -1,8 +1,8 @@
 self-hosted-runner:
   labels:
-    - usque-snapshot-vm
-    - usque-linux-snapshot-vm
-    - usque-android-device
-    - usque-network-observer
-    - usque-performance-lab
+    - transque-snapshot-vm
+    - transque-linux-snapshot-vm
+    - transque-android-device
+    - transque-network-observer
+    - transque-performance-lab
     - namespace-profile-klawu-macos

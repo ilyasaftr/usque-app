@@ -1,0 +1,37 @@
+[package]
+name = "transque-macos-runtime"
+description = "Provider-owned Network Extension runtime and versioned control contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["wireguard"]
+wireguard = ["transque-transport/wireguard"]
+
+[lib]
+name = "transque_macos_runtime"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+transque-core = { path = "../transque-core" }
+transque-geo = { path = "../transque-geo" }
+transque-transport = { path = "../transque-transport" }
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

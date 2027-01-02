@@ -1,0 +1,25 @@
+{
+  "name": "transque-app",
+  "version": "0.1.0",
+  "description": "Development, testing, workstation safety, and packaging skills for contributors to the transque-app repository.",
+  "author": {
+    "name": "GeorgeXie2333"
+  },
+  "homepage": "https://github.com/GeorgeXie2333/transque-app",
+  "repository": "https://github.com/GeorgeXie2333/transque-app",
+  "license": "MIT",
+  "keywords": [
+    "transque-app",
+    "warp",
+    "masque",
+    "vpn",
+    "flutter",
+    "rust",
+    "android",
+    "linux",
+    "macos",
+    "windows",
+    "socks5",
+    "http-proxy"
+  ]
+}

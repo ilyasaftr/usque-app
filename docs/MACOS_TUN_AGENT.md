@@ -10,7 +10,7 @@ under a key in the user's login Keychain.
 **Production TUN is enabled starting in `v0.4.0`** (`RELEASE_APPROVED = true` in
 both Engine and Agent) after automated macOS 15 arm64/x86_64 runner acceptance
 and maintainer live testing across macOS hardware. Install the background
-service on the setup wizard's permissions page or later in **Settings**. Usque
+service on the setup wizard's permissions page or later in **Settings**. Transque
 reopens automatically after the first installation. An idle repair can restart
 the Engine without closing the window. A matching Engine and Agent, network
 preflight and clean recovery state enable the TUN switch in Home and Proxy.
@@ -84,7 +84,7 @@ Resume, and a lost successful Disconnect response. A restarted Engine projects
 pending or unobservable recovery as an error, never a clean disconnected state.
 
 Explicit recovery stops the data plane, revokes egress, restores owned routes
-and DNS, closes utun, then removes Usque's PF anchor/reference last. Kill Switch
+and DNS, closes utun, then removes Transque's PF anchor/reference last. Kill Switch
 Active requires authenticated, actual protection readback; failure to verify
 it produces an error. Corrupt evidence, mismatched ownership, unknown PF enable
 references or cleanup failure remain “recovery incomplete.” No automatic timer
@@ -95,7 +95,7 @@ releases protection. No protection is promised before Agent readiness at boot.
 The initial supported PF environment is intentionally strict: the standard
 Apple `com.apple/*` hook (including its standard scrub hook), no competing
 filter/NAT rules or nested foreign anchors, no skipped interfaces and no existing
-PF states. A conflicting configuration is refused with a typed error. Usque
+PF states. A conflicting configuration is refused with a typed error. Transque
 never flushes global rules/states or disables PF owned by other software.
 Compatibility with the system firewall still requires external acceptance.
 
@@ -116,7 +116,7 @@ candidates rather than recursively invoking system DNS.
 
 ## System proxy and mihomo comparison
 
-| macOS operation | FlClash / mihomo source | Usque implementation |
+| macOS operation | FlClash / mihomo source | Transque implementation |
 | --- | --- | --- |
 | System proxy | FlClash enumerates enabled services and calls Apple's `networksetup` for HTTP, HTTPS, SOCKS and bypass domains. Stop disables proxies and clears the bypass list. [Proxy commands](https://github.com/chen08209/FlClash/blob/be84736605527034689c95bf27828ff27d912c5e/plugins/proxy/lib/src/macos_proxy.dart) | The Engine sends a loopback IP, port and lease ID to the installed Agent. The Agent changes HTTP/HTTPS on eligible physical services and temporarily disables PAC/WPAD. The SOCKS configuration and bypass list retain their native values. |
 | Authorization | The proxy command runner starts the system executable directly. FlClash's separate TUN setup authorizes a root-owned core executable, restricted to the admin group. [Command runner](https://github.com/chen08209/FlClash/blob/be84736605527034689c95bf27828ff27d912c5e/plugins/proxy/lib/src/proxy_command.dart) · [Core authorization](https://github.com/chen08209/FlClash/blob/be84736605527034689c95bf27828ff27d912c5e/lib/common/system.dart) | Installation and updates authorize a root LaunchDaemon. Its per-request audit token and code identity checks also cover proxy leases. Normal connections use SystemConfiguration without creating an Authorization Services handle. |
@@ -141,10 +141,10 @@ SystemConfiguration services and constructs a proxy plan in memory. No VM or
 system TUN is needed for these checks. The [local validation record](MACOS_PROXY_AGENT_VALIDATION.json) lists the exercised cases, remaining device tests and package identities.
 
 ```sh
-cargo test --offline --locked -p usque-agent macos::
-cargo test --offline --locked -p usque-engine macos_
-cargo test --offline --locked -p usque-ipc darwin_fd
-cargo test --offline --locked -p usque-platform reads_current_services_and_constructs -- --ignored
+cargo test --offline --locked -p transque-agent macos::
+cargo test --offline --locked -p transque-engine macos_
+cargo test --offline --locked -p transque-ipc darwin_fd
+cargo test --offline --locked -p transque-platform reads_current_services_and_constructs -- --ignored
 ```
 
 The next real-network run can use a contributor's disposable Mac or a remote
@@ -189,9 +189,9 @@ The public tunnel forwards only synthetic marker requests to the temporary
 receiver. The jobs use no WARP registration or personal account credentials.
 
 For a disposable Mac with console access, compile
-`cargo test --locked --offline -p usque-agent --lib --no-run` as an ordinary
+`cargo test --locked --offline -p transque-agent --lib --no-run` as an ordinary
 user. Run the resulting trusted test binary as administrator with
-`USQUE_DISPOSABLE_MAC=1` and `--ignored --exact` plus the full test name.
+`TRANSQUE_DISPOSABLE_MAC=1` and `--ignored --exact` plus the full test name.
 This stage requires no change to release gates. For end-to-end acceptance,
 capture on its test gateway as well as at a
 controlled destination. Compare direct and proxied IPv4/IPv6 TCP/UDP probes,
@@ -205,13 +205,13 @@ Build the matching architecture using [packaging instructions](MACOS_DEVELOPMENT
 copy the manually trusted app to Applications and open it. The setup wizard's
 permissions page checks the installed service without prompting. Choose
 **Authorize and install** to start installation. The macOS authorization dialog
-names `osascript`, which Usque uses to launch the maintenance tool.
+names `osascript`, which Transque uses to launch the maintenance tool.
 You can cancel and retry on that page, or continue setup and install later in
-**Settings → macOS background service**. Installing the service reopens Usque
+**Settings → macOS background service**. Installing the service reopens Transque
 with the pinned Engine after cleanup. Setup resumes at the saved step.
-After repair, Usque restarts its Engine in place only when the new service
+After repair, Transque restarts its Engine in place only when the new service
 confirms cleanup, no tunnels are hosted and Disconnect succeeds. If a restart
-notice remains, finish any pending recovery and reopen Usque manually.
+notice remains, finish any pending recovery and reopen Transque manually.
 Daily connections use the installed service without another authorization prompt.
 Service mutations are disabled while the GUI owns an active connection.
 
@@ -223,7 +223,7 @@ is still open and prevents replacing the app, an administrator can uninstall
 the old service with the existing installed app's maintenance tool:
 
 ```sh
-sudo /Applications/Usque.app/Contents/Helpers/transque-agent-maintenance uninstall
+sudo /Applications/Transque.app/Contents/Helpers/transque-agent-maintenance uninstall
 ```
 
 Wait for a successful result, retry **Disconnect and Exit**, replace the app,
@@ -247,7 +247,7 @@ Root-owned locations:
 A GUI-independent recovery entry point is included in the installed app:
 
 ```sh
-sudo /Applications/Usque.app/Contents/Helpers/transque-agent-maintenance recover
+sudo /Applications/Transque.app/Contents/Helpers/transque-agent-maintenance recover
 ```
 
 The maintenance tool stops the daemon, runs the Agent's root-only
@@ -299,9 +299,9 @@ x86_64.
   and IPv6 probes during active and retained protection. The independent HTTPS
   receiver observed both architectures' positive controls and no protected
   requests.
-  [GitHub Actions run](https://github.com/GeorgeXie2333/usque-app/actions/runs/44214270081)
+  [GitHub Actions run](https://github.com/GeorgeXie2333/transque-app/actions/runs/44214270081)
 - Live WARP acceptance verified WARP Consumer registration, TUN traffic and
-  disconnect. [GitHub Actions run](https://github.com/GeorgeXie2333/usque-app/actions/runs/44214223883)
+  disconnect. [GitHub Actions run](https://github.com/GeorgeXie2333/transque-app/actions/runs/44214223883)
 
 Maintainer live testing of the TUN build has also been completed across macOS
 hardware prior to opening `RELEASE_APPROVED = true` for `v0.4.0`. Automated

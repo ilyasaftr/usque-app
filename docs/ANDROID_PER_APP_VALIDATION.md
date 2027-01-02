@@ -42,16 +42,16 @@ emulator; a failure keeps only a redacted copy of the last screen.
 
 The emulator does not cover Always-on VPN, Block connections without VPN,
 reboot, Doze, upgrades or physical TV remotes. Those remain `not_run` until
-the `usque-android-device` environment runs them.
+the `transque-android-device` environment runs them.
 
 模拟器不覆盖始终开启的 VPN、屏蔽未使用 VPN 的连接、重启、Doze、升级和实体 TV 遥控器；
-在 `usque-android-device` 环境运行前，这些项目记为 `not_run`。
+在 `transque-android-device` 环境运行前，这些项目记为 `not_run`。
 
 ## Results / 结果
 
 ### 2026-11-25: emulator acceptance passed / 模拟器验收通过
 
-Run [45510590638](https://github.com/GeorgeXie2333/usque-app/actions/runs/45510590638)
+Run [45510590638](https://github.com/GeorgeXie2333/transque-app/actions/runs/45510590638)
 at `34195c99` (feature `33b6123e` plus harness commits), debug x86_64 APK,
 live WARP Free registration, no connection retries on either device.
 

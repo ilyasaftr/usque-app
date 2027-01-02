@@ -219,7 +219,7 @@ try {
         $propertyMap[$property.Property] = $property.Value
     }
     Assert-Equal $propertyMap.ProductVersion $ExpectedMsiVersion "ProductVersion"
-    Assert-Equal $propertyMap.ProductName "Usque $ExpectedDisplayVersion" "ProductName"
+    Assert-Equal $propertyMap.ProductName "Transque $ExpectedDisplayVersion" "ProductName"
     Assert-Equal $propertyMap.ProductLanguage $ExpectedMsiLanguage "ProductLanguage"
     if (-not [string]::IsNullOrWhiteSpace($ExpectedProductCode)) {
         $normalizedProductCode = "{$(([guid]$ExpectedProductCode).ToString('D').ToUpperInvariant())}"
@@ -237,7 +237,7 @@ try {
     Assert-Equal $propertyMap.ARPSYSTEMCOMPONENT "1" "hidden MSI ARP entry"
     Assert-Equal $propertyMap.MSIRMSHUTDOWN "1" "forced Restart Manager fallback"
     Assert-Equal $propertyMap.MSIDISABLERMRESTART "1" "Restart Manager relaunch suppression"
-    Assert-Equal $propertyMap.USQUE_UPDATE_VARIANT $Variant "in-app update variant"
+    Assert-Equal $propertyMap.TRANSQUE_UPDATE_VARIANT $Variant "in-app update variant"
     if ($propertyMap.ContainsKey("REINSTALLMODE")) {
         throw "Payload overwrite mode must be scoped to new-install sequences, not the Property table."
     }
@@ -280,18 +280,18 @@ try {
         }
     }
     if (
-        $propertyMap.ContainsKey("USQUE_REMOVE_USER_DATA") -and
-        -not [string]::IsNullOrEmpty([string]$propertyMap.USQUE_REMOVE_USER_DATA)
+        $propertyMap.ContainsKey("TRANSQUE_REMOVE_USER_DATA") -and
+        -not [string]::IsNullOrEmpty([string]$propertyMap.TRANSQUE_REMOVE_USER_DATA)
     ) {
-        throw "USQUE_REMOVE_USER_DATA must not have a default Property table value."
+        throw "TRANSQUE_REMOVE_USER_DATA must not have a default Property table value."
     }
 
     $secureProperties = @($propertyMap.SecureCustomProperties -split ";")
-    if ($propertyMap.ContainsKey("USQUE_USER_ACTION_ID") -or
-        ($propertyMap.MsiHiddenProperties -split ";") -notcontains "USQUE_USER_ACTION_ID") {
+    if ($propertyMap.ContainsKey("TRANSQUE_USER_ACTION_ID") -or
+        ($propertyMap.MsiHiddenProperties -split ";") -notcontains "TRANSQUE_USER_ACTION_ID") {
         throw "User-action transaction ID must be hidden and have no default."
     }
-    foreach ($secureProperty in @("INSTALLFOLDER", "USQUE_REMOVE_USER_DATA", "USQUE_USER_ACTION_ID")) {
+    foreach ($secureProperty in @("INSTALLFOLDER", "TRANSQUE_REMOVE_USER_DATA", "TRANSQUE_USER_ACTION_ID")) {
         if ($secureProperties -notcontains $secureProperty) {
             throw "$secureProperty must be listed in SecureCustomProperties."
         }
@@ -304,76 +304,76 @@ try {
             -Columns @("Directory", "Parent", "DefaultDir")) `
         "INSTALLFOLDER directory"
     Assert-Equal $installDirectory.Parent "ProgramFiles64Folder" "INSTALLFOLDER parent"
-    Assert-Equal $installDirectory.DefaultDir "Usque" "INSTALLFOLDER default name"
+    Assert-Equal $installDirectory.DefaultDir "Transque" "INSTALLFOLDER default name"
 
     $installLocationRegistry = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Usque' AND ``Name``='InstallLocation'" `
+            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Transque' AND ``Name``='InstallLocation'" `
             -Columns @("Root", "Key", "Name", "Value", "Component")) `
         "persisted install location"
     Assert-Equal $installLocationRegistry.Root "2" "InstallLocation registry root"
-    Assert-Equal $installLocationRegistry.Key "Software\Usque" "InstallLocation registry key"
+    Assert-Equal $installLocationRegistry.Key "Software\Transque" "InstallLocation registry key"
     Assert-Equal $installLocationRegistry.Value "[INSTALLFOLDER]" "InstallLocation registry value"
     Assert-Equal `
         $installLocationRegistry.Component `
-        "UsqueGuiComponent" `
+        "TransqueGuiComponent" `
         "InstallLocation registry component"
 
     $productCodeRegistry = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Usque' AND ``Name``='ProductCode'" `
+            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Transque' AND ``Name``='ProductCode'" `
             -Columns @("Root", "Key", "Name", "Value", "Component")) `
         "persisted product code"
     Assert-Equal $productCodeRegistry.Root "2" "ProductCode registry root"
     Assert-Equal $productCodeRegistry.Value "[ProductCode]" "ProductCode registry value"
     Assert-Equal `
         $productCodeRegistry.Component `
-        "UsqueGuiComponent" `
+        "TransqueGuiComponent" `
         "ProductCode registry component"
 
     $arpUninstallString = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque' AND ``Name``='UninstallString'" `
+            -Query "SELECT ``Root``,``Key``,``Name``,``Value``,``Component_`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Transque' AND ``Name``='UninstallString'" `
             -Columns @("Root", "Key", "Name", "Value", "Component")) `
         "custom ARP uninstall string"
     Assert-Equal $arpUninstallString.Root "2" "custom ARP uninstall root"
     Assert-Equal `
         $arpUninstallString.Value `
-        '"[INSTALLFOLDER]usque-uninstall.exe"' `
+        '"[INSTALLFOLDER]transque-uninstall.exe"' `
         "custom ARP uninstall string"
     Assert-Equal `
         $arpUninstallString.Component `
-        "UsqueUninstallComponent" `
+        "TransqueUninstallComponent" `
         "custom ARP uninstall component"
 
     $arpQuietUninstall = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque' AND ``Name``='QuietUninstallString'" `
+            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Transque' AND ``Name``='QuietUninstallString'" `
             -Columns @("Value")) `
         "custom ARP quiet uninstall string"
     $expectedQuietCommand = & (Join-Path $PSScriptRoot "get_windows_quiet_uninstall_command.ps1")
     if (-not [StringComparer]::Ordinal.Equals($arpQuietUninstall.Value, $expectedQuietCommand)) {
         throw "QuietUninstallString does not match the trusted synchronous launcher."
     }
-    if ($arpQuietUninstall.Value -like "*USQUE_REMOVE_USER_DATA=1*") {
+    if ($arpQuietUninstall.Value -like "*TRANSQUE_REMOVE_USER_DATA=1*") {
         throw "QuietUninstallString must not request user-data deletion."
     }
 
     $arpNoModify = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque' AND ``Name``='NoModify'" `
+            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Transque' AND ``Name``='NoModify'" `
             -Columns @("Value")) `
         "custom ARP NoModify"
     Assert-Equal $arpNoModify.Value "#1" "custom ARP NoModify"
     $arpNoRepair = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque' AND ``Name``='NoRepair'" `
+            -Query "SELECT ``Value`` FROM ``Registry`` WHERE ``Key``='Software\Microsoft\Windows\CurrentVersion\Uninstall\Transque' AND ``Name``='NoRepair'" `
             -Columns @("Value")) `
         "custom ARP NoRepair"
     Assert-Equal $arpNoRepair.Value "#1" "custom ARP NoRepair"
@@ -386,17 +386,17 @@ try {
         "install location AppSearch"
     Assert-Equal `
         $installLocationSearch.Signature `
-        "UsqueInstallLocationSearch" `
+        "TransqueInstallLocationSearch" `
         "InstallLocation search signature"
 
     $installLocationLocator = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Root``,``Key``,``Name``,``Type`` FROM ``RegLocator`` WHERE ``Signature_``='UsqueInstallLocationSearch'" `
+            -Query "SELECT ``Root``,``Key``,``Name``,``Type`` FROM ``RegLocator`` WHERE ``Signature_``='TransqueInstallLocationSearch'" `
             -Columns @("Root", "Key", "Name", "Type")) `
         "install location registry locator"
     Assert-Equal $installLocationLocator.Root "2" "InstallLocation locator root"
-    Assert-Equal $installLocationLocator.Key "Software\Usque" "InstallLocation locator key"
+    Assert-Equal $installLocationLocator.Key "Software\Transque" "InstallLocation locator key"
     Assert-Equal $installLocationLocator.Name "InstallLocation" "InstallLocation locator name"
     if (([int]$installLocationLocator.Type -band 16) -eq 0) {
         throw "InstallLocation registry search must read the 64-bit registry view."
@@ -413,21 +413,21 @@ try {
     $removeDataDialog = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Dialog`` FROM ``Dialog`` WHERE ``Dialog``='UsqueRemoveDataDlg'" `
+            -Query "SELECT ``Dialog`` FROM ``Dialog`` WHERE ``Dialog``='TransqueRemoveDataDlg'" `
             -Columns @("Dialog")) `
         "uninstall data dialog"
-    Assert-Equal $removeDataDialog.Dialog "UsqueRemoveDataDlg" "uninstall data dialog id"
+    Assert-Equal $removeDataDialog.Dialog "TransqueRemoveDataDlg" "uninstall data dialog id"
 
     $removeDataCheckbox = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Type``,``Property``,``Text`` FROM ``Control`` WHERE ``Dialog_``='UsqueRemoveDataDlg' AND ``Control``='DeleteUserData'" `
+            -Query "SELECT ``Type``,``Property``,``Text`` FROM ``Control`` WHERE ``Dialog_``='TransqueRemoveDataDlg' AND ``Control``='DeleteUserData'" `
             -Columns @("Type", "Property", "Text")) `
         "uninstall data checkbox"
     Assert-Equal $removeDataCheckbox.Type "CheckBox" "uninstall data control type"
     Assert-Equal `
         $removeDataCheckbox.Property `
-        "USQUE_REMOVE_USER_DATA" `
+        "TRANSQUE_REMOVE_USER_DATA" `
         "uninstall data checkbox property"
     if ([string]::IsNullOrWhiteSpace($removeDataCheckbox.Text)) {
         throw "Uninstall data checkbox must have a user-visible label."
@@ -436,15 +436,15 @@ try {
     $removeDataCheckboxValue = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Property``,``Value`` FROM ``CheckBox`` WHERE ``Property``='USQUE_REMOVE_USER_DATA'" `
+            -Query "SELECT ``Property``,``Value`` FROM ``CheckBox`` WHERE ``Property``='TRANSQUE_REMOVE_USER_DATA'" `
             -Columns @("Property", "Value")) `
         "uninstall data checkbox value"
     Assert-Equal $removeDataCheckboxValue.Value "1" "uninstall data checked value"
 
     foreach ($route in @(
-            @("MaintenanceTypeDlg", "RemoveButton", "UsqueRemoveDataDlg"),
-            @("UsqueRemoveDataDlg", "Back", "MaintenanceTypeDlg"),
-            @("UsqueRemoveDataDlg", "Next", "VerifyReadyDlg")
+            @("MaintenanceTypeDlg", "RemoveButton", "TransqueRemoveDataDlg"),
+            @("TransqueRemoveDataDlg", "Back", "MaintenanceTypeDlg"),
+            @("TransqueRemoveDataDlg", "Next", "VerifyReadyDlg")
         )) {
         $routeRow = Assert-OneRow `
         (Invoke-MsiQuery `
@@ -472,7 +472,7 @@ try {
     Assert-Equal $repairRoute.Event "SpawnDialog" "Repair control event"
     Assert-Equal `
         $repairRoute.Argument `
-        "UsqueRepairUnsupportedDlg" `
+        "TransqueRepairUnsupportedDlg" `
         "Repair explanation dialog"
     $repairExecutionRoutes = @(Invoke-MsiQuery `
             -Database $database `
@@ -485,7 +485,7 @@ try {
     $removeBackRoute = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Condition`` FROM ``ControlEvent`` WHERE ``Dialog_``='VerifyReadyDlg' AND ``Control_``='Back' AND ``Event``='NewDialog' AND ``Argument``='UsqueRemoveDataDlg'" `
+            -Query "SELECT ``Condition`` FROM ``ControlEvent`` WHERE ``Dialog_``='VerifyReadyDlg' AND ``Control_``='Back' AND ``Event``='NewDialog' AND ``Argument``='TransqueRemoveDataDlg'" `
             -Columns @("Condition")) `
         "uninstall confirmation back route"
     Assert-Equal `
@@ -496,7 +496,7 @@ try {
     $shortcut = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Shortcut``,``Directory_``,``Name``,``Component_``,``Target``,``Icon_``,``IconIndex``,``WkDir`` FROM ``Shortcut`` WHERE ``Shortcut``='UsqueStartMenuShortcut'" `
+            -Query "SELECT ``Shortcut``,``Directory_``,``Name``,``Component_``,``Target``,``Icon_``,``IconIndex``,``WkDir`` FROM ``Shortcut`` WHERE ``Shortcut``='TransqueStartMenuShortcut'" `
             -Columns @(
             "Shortcut",
             "Directory",
@@ -507,47 +507,47 @@ try {
             "IconIndex",
             "WorkingDirectory"
         )) `
-        "Usque Start Menu shortcut"
-    Assert-Equal $shortcut.Directory "UsqueProgramMenuFolder" "shortcut directory"
-    Assert-Equal $shortcut.Name "Usque" "shortcut name"
-    Assert-Equal $shortcut.Component "UsqueShortcutComponent" "shortcut component"
-    Assert-Equal $shortcut.Target "[INSTALLFOLDER]usque.exe" "non-advertised shortcut target"
-    Assert-Equal $shortcut.Icon "UsqueProductIcon.ico" "shortcut icon"
+        "Transque Start Menu shortcut"
+    Assert-Equal $shortcut.Directory "TransqueProgramMenuFolder" "shortcut directory"
+    Assert-Equal $shortcut.Name "Transque" "shortcut name"
+    Assert-Equal $shortcut.Component "TransqueShortcutComponent" "shortcut component"
+    Assert-Equal $shortcut.Target "[INSTALLFOLDER]transque.exe" "non-advertised shortcut target"
+    Assert-Equal $shortcut.Icon "TransqueProductIcon.ico" "shortcut icon"
     Assert-Equal $shortcut.IconIndex "0" "shortcut icon index"
     Assert-Equal $shortcut.WorkingDirectory "INSTALLFOLDER" "shortcut working directory"
 
     $shortcutComponent = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Component``,``KeyPath`` FROM ``Component`` WHERE ``Component``='UsqueShortcutComponent'" `
+            -Query "SELECT ``Component``,``KeyPath`` FROM ``Component`` WHERE ``Component``='TransqueShortcutComponent'" `
             -Columns @("Component", "KeyPath")) `
         "non-advertised shortcut component"
     Assert-Equal `
         $shortcutComponent.KeyPath `
-        "UsqueShortcutKeyPath" `
+        "TransqueShortcutKeyPath" `
         "shortcut HKCU registry KeyPath"
     $shortcutKeyPath = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Root``,``Key``,``Name``,``Component_`` FROM ``Registry`` WHERE ``Registry``='UsqueShortcutKeyPath'" `
+            -Query "SELECT ``Root``,``Key``,``Name``,``Component_`` FROM ``Registry`` WHERE ``Registry``='TransqueShortcutKeyPath'" `
             -Columns @("Root", "Key", "Name", "Component")) `
         "shortcut registry KeyPath"
     Assert-Equal $shortcutKeyPath.Root "1" "shortcut registry root"
-    Assert-Equal $shortcutKeyPath.Key "Software\Usque" "shortcut registry key"
-    Assert-Equal $shortcutKeyPath.Component "UsqueShortcutComponent" "shortcut registry component"
+    Assert-Equal $shortcutKeyPath.Key "Software\Transque" "shortcut registry key"
+    Assert-Equal $shortcutKeyPath.Component "TransqueShortcutComponent" "shortcut registry component"
 
     $icon = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Name`` FROM ``Icon`` WHERE ``Name``='UsqueProductIcon.ico'" `
+            -Query "SELECT ``Name`` FROM ``Icon`` WHERE ``Name``='TransqueProductIcon.ico'" `
             -Columns @("Name")) `
-        "Usque product icon"
-    Assert-Equal $icon.Name "UsqueProductIcon.ico" "product icon identifier"
+        "Transque product icon"
+    Assert-Equal $icon.Name "TransqueProductIcon.ico" "product icon identifier"
     $iconStreamSize = Get-MsiStreamSize `
         -Database $database `
-        -Query "SELECT ``Data`` FROM ``Icon`` WHERE ``Name``='UsqueProductIcon.ico'"
+        -Query "SELECT ``Data`` FROM ``Icon`` WHERE ``Name``='TransqueProductIcon.ico'"
     if ($iconStreamSize -le 0) {
-        throw "UsqueProductIcon.ico has no embedded MSI icon stream."
+        throw "TransqueProductIcon.ico has no embedded MSI icon stream."
     }
 
     $serviceInstall = Assert-OneRow `
@@ -564,11 +564,11 @@ try {
             "Component"
         )) `
         "Agent ServiceInstall"
-    Assert-Equal $serviceInstall.Name "UsqueAgent" "Agent service name"
+    Assert-Equal $serviceInstall.Name "TransqueAgent" "Agent service name"
     Assert-Equal $serviceInstall.ServiceType "16" "Agent service type"
     Assert-Equal $serviceInstall.StartType "3" "Agent service start type"
     Assert-Equal $serviceInstall.ErrorControl "32769" "Agent service vital error control"
-    Assert-Equal $serviceInstall.Component "UsqueAgentComponent" "Agent service component"
+    Assert-Equal $serviceInstall.Component "TransqueAgentComponent" "Agent service component"
     Assert-Equal `
         $serviceInstall.Arguments `
         "--service --signer-sha256 $($SignerSha256.ToUpperInvariant())" `
@@ -580,15 +580,15 @@ try {
             -Query "SELECT ``ServiceControl``,``Name``,``Event``,``Wait``,``Component_`` FROM ``ServiceControl``" `
             -Columns @("ServiceControl", "Name", "Event", "Wait", "Component")) `
         "Agent ServiceControl"
-    Assert-Equal $serviceControl.Name "UsqueAgent" "controlled service"
+    Assert-Equal $serviceControl.Name "TransqueAgent" "controlled service"
     Assert-Equal $serviceControl.Event "162" "service stop/remove events"
     Assert-Equal $serviceControl.Wait "1" "service wait policy"
-    Assert-Equal $serviceControl.Component "UsqueAgentComponent" "service control component"
+    Assert-Equal $serviceControl.Component "TransqueAgentComponent" "service control component"
 
     $agentComponent = Assert-OneRow `
     (Invoke-MsiQuery `
             -Database $database `
-            -Query "SELECT ``Component``,``ComponentId``,``Directory_``,``KeyPath`` FROM ``Component`` WHERE ``Component``='UsqueAgentComponent'" `
+            -Query "SELECT ``Component``,``ComponentId``,``Directory_``,``KeyPath`` FROM ``Component`` WHERE ``Component``='TransqueAgentComponent'" `
             -Columns @("Component", "ComponentId", "Directory", "KeyPath")) `
         "versioned Agent component"
     Assert-Equal `
@@ -596,7 +596,7 @@ try {
         "{E8A3C869-B571-4BD6-9CB6-98179A7CA9AF}" `
         "stable Agent component GUID"
     Assert-Equal $agentComponent.Directory "INSTALLFOLDER" "Agent component directory"
-    Assert-Equal $agentComponent.KeyPath "UsqueAgentExecutable" "Agent component KeyPath"
+    Assert-Equal $agentComponent.KeyPath "TransqueAgentExecutable" "Agent component KeyPath"
 
     $servicePermission = Assert-OneRow `
     (Invoke-MsiQuery `
@@ -606,7 +606,7 @@ try {
         "Agent MsiLockPermissionsEx"
     Assert-Equal `
         $servicePermission.LockObject `
-        "UsqueAgentServiceInstall" `
+        "TransqueAgentServiceInstall" `
         "Agent permission lock object"
     Assert-Equal $servicePermission.Table "ServiceInstall" "Agent permission table"
     Assert-Equal `
@@ -622,7 +622,7 @@ try {
             -Columns @("Action", "Type", "Source", "Target")) `
         "ValidateAgentStartup CustomAction"
     Assert-Equal $preflightAction.Type "3090" "Agent startup preflight custom action type"
-    Assert-Equal $preflightAction.Source "UsqueAgentExecutable" "Agent startup preflight executable"
+    Assert-Equal $preflightAction.Source "TransqueAgentExecutable" "Agent startup preflight executable"
     Assert-Equal `
         $preflightAction.Target `
         "--validate-only --signer-sha256 $($SignerSha256.ToUpperInvariant())" `
@@ -635,7 +635,7 @@ try {
             -Columns @("Action", "Type", "Source", "Target")) `
         "RecoverAgentState CustomAction"
     Assert-Equal $customAction.Type "3090" "recovery custom action type"
-    Assert-Equal $customAction.Source "UsqueAgentExecutable" "recovery executable"
+    Assert-Equal $customAction.Source "TransqueAgentExecutable" "recovery executable"
     Assert-Equal $customAction.Target "--recover-state" "recovery command"
 
     $purgeAction = Assert-OneRow `
@@ -645,10 +645,10 @@ try {
             -Columns @("Action", "Type", "Source", "Target")) `
         "PurgeUserData CustomAction"
     Assert-Equal $purgeAction.Type "1042" "current-user purge custom action type"
-    Assert-Equal $purgeAction.Source "UsqueUninstallExecutable" "current-user purge executable"
+    Assert-Equal $purgeAction.Source "TransqueUninstallExecutable" "current-user purge executable"
     Assert-Equal `
         $purgeAction.Target `
-        '--msi-purge-user-data=[UserSID]:[USQUE_USER_ACTION_ID]' `
+        '--msi-purge-user-data=[UserSID]:[TRANSQUE_USER_ACTION_ID]' `
         "current-user purge command"
 
     $startupAction = Assert-OneRow `
@@ -659,8 +659,8 @@ try {
         "RemoveUserStartupRegistration CustomAction"
     # 1106 = 1042 plus msidbCustomActionTypeContinue: startup cleanup is best effort.
     Assert-Equal $startupAction.Type "1106" "current-user startup cleanup custom action type"
-    Assert-Equal $startupAction.Source "UsqueUninstallExecutable" "current-user startup cleanup executable"
-    Assert-Equal $startupAction.Target "--msi-remove-startup=[UserSID]:[USQUE_USER_ACTION_ID]" "current-user startup cleanup command"
+    Assert-Equal $startupAction.Source "TransqueUninstallExecutable" "current-user startup cleanup executable"
+    Assert-Equal $startupAction.Target "--msi-remove-startup=[UserSID]:[TRANSQUE_USER_ACTION_ID]" "current-user startup cleanup command"
 
     $emergencyAction = Assert-OneRow `
     (Invoke-MsiQuery `
@@ -669,7 +669,7 @@ try {
             -Columns @("Action", "Type", "Source", "Target")) `
         "EmergencyRemoveKillSwitch CustomAction"
     Assert-Equal $emergencyAction.Type "3090" "emergency cleanup custom action type"
-    Assert-Equal $emergencyAction.Source "UsqueAgentExecutable" "emergency cleanup executable"
+    Assert-Equal $emergencyAction.Source "TransqueAgentExecutable" "emergency cleanup executable"
     Assert-Equal `
         $emergencyAction.Target `
         "--emergency-remove-kill-switch" `
@@ -682,7 +682,7 @@ try {
             -Columns @("Action", "Type", "Source", "Target")) `
         "FinalizeAgentUninstall CustomAction"
     Assert-Equal $finalizeAction.Type "3090" "uninstall finalization custom action type"
-    Assert-Equal $finalizeAction.Source "UsqueAgentExecutable" "uninstall finalization executable"
+    Assert-Equal $finalizeAction.Source "TransqueAgentExecutable" "uninstall finalization executable"
     Assert-Equal `
         $finalizeAction.Target `
         "--finalize-uninstall" `
@@ -765,7 +765,7 @@ try {
     Assert-Equal $sequences.RecoverAgentState.Condition 'REMOVE~="ALL"' "recovery condition"
     Assert-Equal `
         $sequences.PurgeUserData.Condition `
-        'REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND USQUE_REMOVE_USER_DATA="1"' `
+        'REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND TRANSQUE_REMOVE_USER_DATA="1"' `
         "current-user purge condition"
     Assert-Equal `
         $sequences.RemoveUserStartupRegistration.Condition `
@@ -834,7 +834,7 @@ try {
         -Query "SELECT ``File``,``FileName``,``Component_``,``Version`` FROM ``File``" `
         -Columns @("File", "FileName", "Component", "Version")
     $agentFile = Assert-OneRow `
-    @($files | Where-Object { $_.File -eq "UsqueAgentExecutable" }) `
+    @($files | Where-Object { $_.File -eq "TransqueAgentExecutable" }) `
         "versioned Agent file"
     Assert-Equal `
         $agentFile.Version `
@@ -851,11 +851,11 @@ try {
         }
     )
     foreach ($requiredFile in @(
-            "usque.exe",
+            "transque.exe",
             "transque-engine.exe",
             "transque-agent.exe",
-            "usque-uninstall.exe",
-            "usque-update.exe",
+            "transque-uninstall.exe",
+            "transque-update.exe",
             "wintun.dll"
         )) {
         if (@($longNames | Where-Object { $_ -ieq $requiredFile }).Count -ne 1) {
@@ -865,7 +865,7 @@ try {
     if (@($longNames | Where-Object { $_ -like "*.pdb" }).Count -ne 0) {
         throw "MSI contains a forbidden PDB file."
     }
-    if (@($longNames | Where-Object { $_ -ieq "usque_zero_trust_test.exe" }).Count -ne 0) {
+    if (@($longNames | Where-Object { $_ -ieq "transque_zero_trust_test.exe" }).Count -ne 0) {
         throw "MSI contains the native test executable."
     }
 

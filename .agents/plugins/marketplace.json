@@ -1,14 +1,14 @@
 {
-  "name": "usque-app",
+  "name": "transque-app",
   "interface": {
-    "displayName": "Usque App"
+    "displayName": "Transque App"
   },
   "plugins": [
     {
-      "name": "usque-app",
+      "name": "transque-app",
       "source": {
         "source": "local",
-        "path": "./plugins/usque-app"
+        "path": "./plugins/transque-app"
       },
       "policy": {
         "installation": "AVAILABLE",

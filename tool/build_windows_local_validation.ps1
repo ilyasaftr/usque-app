@@ -31,7 +31,7 @@ else {
 }
 $displayVersion = $Version.TrimStart("v")
 if ([string]::IsNullOrWhiteSpace($FlutterReleaseDirectory)) {
-    $FlutterReleaseDirectory = Join-Path $repositoryRoot "apps/usque_gui/build/windows/$($architecture.Flutter)/runner/Release"
+    $FlutterReleaseDirectory = Join-Path $repositoryRoot "apps/transque_gui/build/windows/$($architecture.Flutter)/runner/Release"
 }
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repositoryRoot "dist/windows"
@@ -51,7 +51,7 @@ New-Item -ItemType Directory -Path $stagingRoot | Out-Null
 $certificate = $null
 $certificateThumbprint = $null
 $certificateSha256 = $null
-$finalMsi = Join-Path $OutputDirectory "usque-v$displayVersion-windows-$Variant-$BuildLabel.msi"
+$finalMsi = Join-Path $OutputDirectory "transque-v$displayVersion-windows-$Variant-$BuildLabel.msi"
 
 try {
     Copy-Item -LiteralPath $FlutterReleaseDirectory -Destination $payload -Recurse
@@ -62,10 +62,10 @@ try {
         Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-agent.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
-        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-uninstall.exe"
+        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-uninstall.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
-        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-update.exe"
+        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-update.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
         Join-Path $repositoryRoot "third_party/wintun-0.14.1/wintun/bin/$($architecture.Wintun)/wintun.dll"
@@ -79,8 +79,8 @@ try {
 
     $certificate = New-SelfSignedCertificate `
         -Type CodeSigningCert `
-        -Subject "CN=Usque v$displayVersion Local Validation" `
-        -FriendlyName "Usque v$displayVersion Local Validation" `
+        -Subject "CN=Transque v$displayVersion Local Validation" `
+        -FriendlyName "Transque v$displayVersion Local Validation" `
         -CertStoreLocation "Cert:\CurrentUser\My" `
         -KeyAlgorithm RSA `
         -KeyLength 3072 `
@@ -89,7 +89,7 @@ try {
     $certificateThumbprint = $certificate.Thumbprint
     $certificateSha256 = Get-CertificateSha256 -Certificate $certificate
 
-    $cerPath = Join-Path $stagingRoot "usque-v$displayVersion-local.cer"
+    $cerPath = Join-Path $stagingRoot "transque-v$displayVersion-local.cer"
     Export-Certificate -Cert $certificate -FilePath $cerPath | Out-Null
     # Trust the exact leaf for this local validation run. TrustedPeople avoids
     # adding a development identity as a root CA while still allowing
@@ -143,7 +143,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "MSI construction failed."
     }
-    $unsignedName = "usque-v$displayVersion-windows-$Variant.msi"
+    $unsignedName = "transque-v$displayVersion-windows-$Variant.msi"
     $builtMsi = Join-Path $msiOutput $unsignedName
     if (-not (Test-Path -LiteralPath $builtMsi -PathType Leaf)) {
         throw "Expected MSI was not produced: $builtMsi"
