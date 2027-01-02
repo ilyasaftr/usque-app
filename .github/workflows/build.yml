@@ -167,7 +167,7 @@ jobs:
             codesign --verify --strict "$stage/$binary"
           done
           python3 - "$stage" <<'PY'
-          import hashlib, json, os, pathlib, subprocess, sys
+          import hashlib, json, os, pathlib, re, subprocess, sys
           stage = pathlib.Path(sys.argv[1])
           binaries = []
           for name in ("usque-engine", "usque-agent", "usque-agent-maintenance"):
@@ -176,17 +176,16 @@ jobs:
                   ["codesign", "-dvvv", str(path)],
                   capture_output=True, text=True, check=True,
               ).stderr
-              fields = dict(
-                  line.split("=", 1) for line in detail.splitlines() if "=" in line
-              )
-              assert "runtime" in fields.get("flags", ""), f"hardened runtime missing on {name}"
-              assert fields.get("CDHash"), f"CDHash missing on {name}"
+              flags = re.search(r"flags=0x[0-9a-fA-F]+\(([^)]*)\)", detail)
+              assert flags and "runtime" in flags.group(1).split(","), f"hardened runtime missing on {name}"
+              cdhash = re.search(r"^CDHash=([0-9a-fA-F]+)$", detail, re.MULTILINE)
+              assert cdhash, f"CDHash missing on {name}"
               binaries.append({
                   "name": name,
                   "arch": "arm64",
                   "size_bytes": path.stat().st_size,
                   "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                  "cdhash": fields["CDHash"].strip(),
+                  "cdhash": cdhash.group(1),
                   "signing": "adhoc",
                   "hardened_runtime": True,
               })
