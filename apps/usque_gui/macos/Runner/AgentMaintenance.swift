@@ -28,15 +28,15 @@ enum AgentMaintenanceBridge {
         var rootInfo = stat()
         let installed = lstat(root, &rootInfo) == 0 || errno != ENOENT
         var state: [String: Any] = ["installed": installed, "compatible": false, "canMaintain": FileManager.default.isExecutableFile(atPath: helper.path), "recoveryPending": installed, "tunAvailable": false]
-        if installed, FileManager.default.isExecutableFile(atPath: root + "/usque-engine"),
-          let data = try? run(root + "/usque-engine", ["--macos-agent-status"]),
+        if installed, FileManager.default.isExecutableFile(atPath: root + "/transque-engine"),
+          let data = try? run(root + "/transque-engine", ["--macos-agent-status"]),
           let observed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
           state.merge(observed) { _, new in new }
           if !matchesBundledService() {
             state["compatible"] = false
             state["tunAvailable"] = false
           } else if state["compatible"] as? Bool == true && state["recoveryPending"] as? Bool == false {
-            state["cleanupConfirmed"] = (try? run(root + "/usque-engine", ["--macos-agent-check-clean"])) != nil
+            state["cleanupConfirmed"] = (try? run(root + "/transque-engine", ["--macos-agent-check-clean"])) != nil
           }
         }
         state["testTunBuild"] = Bundle.main.object(forInfoDictionaryKey: "UsqueTestTunEnabled") as? Bool ?? false
@@ -57,7 +57,7 @@ enum AgentMaintenanceBridge {
           // Capture the user-approved snapshot before displaying authorization.
           // Only root-private, fully verified copies can subsequently execute.
           let contents = Bundle.main.bundleURL.appendingPathComponent("Contents")
-          let artifacts = ["Helpers/usque-agent-maintenance", "Helpers/usque-agent", "MacOS/usque-engine"]
+          let artifacts = ["Helpers/usque-agent-maintenance", "Helpers/usque-agent", "MacOS/transque-engine"]
           let snapshots = try artifacts.map { relative -> (String, String, String) in
             let source = contents.appendingPathComponent(relative)
             guard source.resolvingSymlinksInPath() == source else { throw NSError(domain: "UsqueAgent", code: 3) }
@@ -80,7 +80,7 @@ enum AgentMaintenanceBridge {
           if operation == "install" || operation == "repair" {
             // Root readiness cannot prove the GUI user can launch the pinned
             // Engine and authenticate. Check that exact path before success.
-            let data = try run(root + "/usque-engine", ["--macos-agent-status"])
+            let data = try run(root + "/transque-engine", ["--macos-agent-status"])
             guard matchesBundledService(), let status = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               status["compatible"] as? Bool == true, status["recoveryPending"] as? Bool == false
             else { throw NSError(domain: "UsqueAgent", code: 4) }

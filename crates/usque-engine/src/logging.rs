@@ -464,7 +464,7 @@ impl Drop for BufferedLogEvent {
                 .health
                 .oversized_events
                 .fetch_add(1, Ordering::Relaxed);
-            br#"{"level":"ERROR","target":"usque_engine","message":"oversized log event omitted"}"#
+            br#"{"level":"ERROR","target":"transque_engine","message":"oversized log event omitted"}"#
                 .to_vec()
         } else {
             sanitize_log_bytes(&self.buffer)
@@ -474,7 +474,7 @@ impl Drop for BufferedLogEvent {
                 .health
                 .oversized_events
                 .fetch_add(1, Ordering::Relaxed);
-            event = br#"{"level":"ERROR","target":"usque_engine","message":"oversized log event omitted"}"#.to_vec();
+            event = br#"{"level":"ERROR","target":"transque_engine","message":"oversized log event omitted"}"#.to_vec();
         }
         if event.is_empty() {
             return;
@@ -928,12 +928,12 @@ pub fn sanitize_log_bytes(bytes: &[u8]) -> Vec<u8> {
         return Vec::new();
     }
     let Ok(mut value) = serde_json::from_str::<Value>(trimmed) else {
-        return br#"{"level":"WARN","target":"usque_engine","message":"non-JSON log event omitted"}"#
+        return br#"{"level":"WARN","target":"transque_engine","message":"non-JSON log event omitted"}"#
             .to_vec();
     };
     redact_log_value(&mut value, None);
     serde_json::to_vec(&value).unwrap_or_else(|_| {
-        br#"{"level":"ERROR","target":"usque_engine","message":"log serialization failed"}"#
+        br#"{"level":"ERROR","target":"transque_engine","message":"log serialization failed"}"#
             .to_vec()
     })
 }
@@ -1158,7 +1158,7 @@ pub fn project_public_log(bytes: &[u8]) -> Vec<u8> {
         .filter(|target| {
             matches!(
                 *target,
-                "usque_engine"
+                "transque_engine"
                     | "usque_transport"
                     | "usque_agent"
                     | "usque_android"

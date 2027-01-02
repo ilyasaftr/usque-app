@@ -108,10 +108,10 @@ jobs:
       - name: Build ordinary-user Engine and privileged Agent with test TUN enabled
         id: native_build
         run: |
-          cargo build --locked --no-default-features -p usque-engine -p usque-agent \
-            --features usque-engine/macos-test-tun,usque-agent/macos-test-tun \
-            --bin usque-engine --bin usque-agent
-          cargo test --locked --no-default-features -p usque-engine --features macos-test-tun \
+          cargo build --locked --no-default-features -p transque-engine -p usque-agent \
+            --features transque-engine/macos-test-tun,usque-agent/macos-test-tun \
+            --bin transque-engine --bin usque-agent
+          cargo test --locked --no-default-features -p transque-engine --features macos-test-tun \
             --test macos_tun_exit --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/engine-build.jsonl"
           cargo test --locked -p usque-agent --features macos-test-tun --lib \
             --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/agent-build.jsonl"
@@ -131,7 +131,7 @@ jobs:
             | tee "$RUNNER_TEMP/subscription-agent-result.txt"
           grep -Fx "test $agent_test ... ok" "$RUNNER_TEMP/subscription-agent-result.txt"
           engine_test=endpoint_subscriptions::tests::a_macos_agent_install_without_clean_evidence_blocks_physical_work
-          cargo test --locked --no-default-features -p usque-engine --features macos-test-tun --lib "$engine_test" \
+          cargo test --locked --no-default-features -p transque-engine --features macos-test-tun --lib "$engine_test" \
             -- --exact --format=pretty --color=never | tee "$RUNNER_TEMP/subscription-engine-result.txt"
           grep -Fx "test $engine_test ... ok" "$RUNNER_TEMP/subscription-engine-result.txt"
       - name: Save native dependencies before fault injection
@@ -164,7 +164,7 @@ jobs:
           USQUE_DISPOSABLE_MAC: '1'
           USQUE_TEST_PEER: ${{ runner.temp }}/connect-ip-peer
         run: |
-          python3 tool/macos_tun_deadline.py bash tool/macos_tun_engine.sh target/debug/usque-engine target/debug/usque-agent \
+          python3 tool/macos_tun_deadline.py bash tool/macos_tun_engine.sh target/debug/transque-engine target/debug/usque-agent \
             "$(cat "$RUNNER_TEMP/engine-test-path")"
       - name: Register a real WARP Consumer device and verify tunnel traffic and disconnect
         if: inputs.live_warp
@@ -173,7 +173,7 @@ jobs:
           USQUE_DISPOSABLE_MAC: '1'
           USQUE_TEST_LIVE_WARP: '1'
         run: |
-          python3 tool/macos_tun_deadline.py bash tool/macos_tun_engine.sh target/debug/usque-engine target/debug/usque-agent \
+          python3 tool/macos_tun_deadline.py bash tool/macos_tun_engine.sh target/debug/transque-engine target/debug/usque-agent \
             "$(cat "$RUNNER_TEMP/engine-test-path")"
       - name: Locate the independent receiver and pin the physical probe destination
         id: receiver

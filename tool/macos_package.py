@@ -225,8 +225,8 @@ def required_files(app: Path) -> list[Path]:
         info = plistlib.load(handle)
     names = [
         "MacOS/Usque",
-        "MacOS/usque-engine",
-        "Resources/usque-engine",
+        "MacOS/transque-engine",
+        "Resources/transque-engine",
         "Frameworks/App.framework/App",
         "Frameworks/FlutterMacOS.framework/FlutterMacOS",
     ]
@@ -295,7 +295,7 @@ def inspect_bundle(app: Path, architecture: str) -> list[dict]:
         {"path": str(path.relative_to(app)), **inspect_macho(path, architecture)} for path in machos
     ]
     by_path = {report["path"]: report for report in reports}
-    engine_enabled = by_path["Contents/MacOS/usque-engine"].get("test_tun_enabled", False)
+    engine_enabled = by_path["Contents/MacOS/transque-engine"].get("test_tun_enabled", False)
     agent_enabled = by_path.get("Contents/Helpers/usque-agent", {}).get("test_tun_enabled", False)
     if engine_enabled and info.get("UsqueAgentServiceIncluded") is not True:
         raise ValueError("A TUN test package requires the installable macOS Agent service")
@@ -360,7 +360,7 @@ def sign_app(app: Path, signer: str, keychain: Path | None) -> None:
             options += ["--identifier", IDENTIFIER + ".macos-control"]
         if path.name == "usque-maintenance":
             options += ["--identifier", IDENTIFIER + ".macos-maintenance"]
-        if path.name in {"usque-engine", "usque-agent", "usque-agent-maintenance"}:
+        if path.name in {"transque-engine", "usque-agent", "usque-agent-maintenance"}:
             options += ["--options", "runtime", "--identifier", IDENTIFIER + "." + path.name]
         run([*arguments, *options, path])
     for bundle in sorted(bundles, key=lambda path: len(path.parts), reverse=True):
@@ -392,14 +392,14 @@ def assemble_app(
     engine_info = inspect_macho(engine, architecture)
     shutil.copytree(source, destination, symlinks=True)
     contents = destination / "Contents"
-    engine_destination = contents / "MacOS/usque-engine"
+    engine_destination = contents / "MacOS/transque-engine"
     shutil.copy2(engine, engine_destination)
     engine_destination.chmod(0o755)
-    compatibility = contents / "Resources/usque-engine"
+    compatibility = contents / "Resources/transque-engine"
     compatibility.parent.mkdir(exist_ok=True)
     if compatibility.exists() or compatibility.is_symlink():
         compatibility.unlink()
-    compatibility.symlink_to("../MacOS/usque-engine")
+    compatibility.symlink_to("../MacOS/transque-engine")
     helpers = contents / "Helpers"
     helpers.mkdir(exist_ok=True)
     if (agent is None) != (agent_maintenance is None):
@@ -452,7 +452,7 @@ def assemble_app(
 
 def development_manifest(app: Path, architecture: str, version: str, machos: list[dict]) -> dict:
     test_tun = any(
-        m.get("test_tun_enabled") for m in machos if m["path"] == "Contents/MacOS/usque-engine"
+        m.get("test_tun_enabled") for m in machos if m["path"] == "Contents/MacOS/transque-engine"
     )
     return {
         "schema_version": 1,
@@ -657,11 +657,11 @@ def build(
                 "--target",
                 target,
                 "-p",
-                "usque-engine",
+                "transque-engine",
                 "-p",
                 "usque-agent",
                 *(
-                    ["--features", "usque-engine/macos-test-tun,usque-agent/macos-test-tun"]
+                    ["--features", "transque-engine/macos-test-tun,usque-agent/macos-test-tun"]
                     if test_tun
                     else []
                 ),
@@ -669,7 +669,7 @@ def build(
             cwd=ROOT,
             env=env,
         )
-        for helper in ("usque-engine", "usque-agent"):
+        for helper in ("transque-engine", "usque-agent"):
             built = inspect_macho(ROOT / f"target/{target}/release/{helper}", architecture)
             if built.get("test_tun_enabled", False) != test_tun:
                 raise ValueError(f"Compiled TUN mode differs from requested mode in {helper}")
@@ -697,7 +697,7 @@ def build(
         )
         return package(
             gui / "build/macos/Build/Products/Release/Usque.app",
-            ROOT / f"target/{target}/release/usque-engine",
+            ROOT / f"target/{target}/release/transque-engine",
             None,
             output,
             architecture,

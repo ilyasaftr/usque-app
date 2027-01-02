@@ -190,7 +190,7 @@
       Guid="28D99AC5-277C-4654-BFD9-C2288FC02E1C">
       <File
         Id="UsqueEngineExecutable"
-        Source="!(bindpath.app)\usque-engine.exe"
+        Source="!(bindpath.app)\transque-engine.exe"
         KeyPath="yes" />
     </Component>
 
@@ -431,7 +431,7 @@
       <!-- Flutter runtime, plug-ins, data, and assets not owned above. -->
       <Files Include="!(bindpath.app)\**" Directory="INSTALLFOLDER">
         <Exclude Files="!(bindpath.app)\usque.exe" />
-        <Exclude Files="!(bindpath.app)\usque-engine.exe" />
+        <Exclude Files="!(bindpath.app)\transque-engine.exe" />
         <Exclude Files="!(bindpath.app)\usque-agent.exe" />
         <Exclude Files="!(bindpath.app)\usque-uninstall.exe" />
         <Exclude Files="!(bindpath.app)\usque-update.exe" />

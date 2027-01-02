@@ -5268,7 +5268,7 @@ mod tests {
         AuthenticatedCaller {
             process_id: 42,
             user_sid: "S-1-5-21-1000".to_owned(),
-            executable_path: std::path::PathBuf::from(r"C:\Program Files\Usque\usque-engine.exe"),
+            executable_path: std::path::PathBuf::from(r"C:\Program Files\Usque\transque-engine.exe"),
             process_handle: None,
         }
     }
@@ -5575,7 +5575,7 @@ mod tests {
         let caller = AuthenticatedCaller {
             process_id: 42,
             user_sid: "S-1-5-21-1000".to_owned(),
-            executable_path: std::path::PathBuf::from(r"C:\Program Files\Usque\usque-engine.exe"),
+            executable_path: std::path::PathBuf::from(r"C:\Program Files\Usque\transque-engine.exe"),
             process_handle: None,
         };
         coordinator

@@ -852,7 +852,7 @@ try {
     )
     foreach ($requiredFile in @(
             "usque.exe",
-            "usque-engine.exe",
+            "transque-engine.exe",
             "usque-agent.exe",
             "usque-uninstall.exe",
             "usque-update.exe",

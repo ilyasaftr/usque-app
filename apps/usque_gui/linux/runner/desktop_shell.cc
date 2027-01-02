@@ -216,7 +216,7 @@ bool compatible_record(FlValue* record) {
          fl_value_get_int(protocol) == 3 &&
          schema != nullptr && fl_value_get_type(schema) == FL_VALUE_TYPE_INT &&
          fl_value_get_int(schema) == 1 &&
-         trusted_file("/usr/lib/usque/usque-engine", true);
+         trusted_file("/usr/lib/usque/transque-engine", true);
 }
 
 void quit_finished(GObject* source, GAsyncResult* result, gpointer data) {
@@ -658,7 +658,7 @@ void pick_configuration(Shell* self, FlMethodCall* call) {
 
 void method_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto* self = static_cast<Shell*>(data);
-  if (usque_engine_method(call)) return;
+  if (transque_engine_method(call)) return;
   if (usque_proton_verification_method(self->window, call)) return;
   const char* method = fl_method_call_get_name(call);
   FlValue* args = fl_method_call_get_args(call);
@@ -749,7 +749,7 @@ void method_call(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     read_async(call, [] {
     g_autoptr(FlValue) record = installation_record();
     return compatible_record(record)
-        ? fl_value_new_string("/usr/lib/usque/usque-engine") : fl_value_new_null();
+        ? fl_value_new_string("/usr/lib/usque/transque-engine") : fl_value_new_null();
     });
   } else if (strcmp(method, "platformPreferences") == 0) {
     after_files(self, call, [self, call] { read_async(call, [] {

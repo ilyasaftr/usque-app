@@ -3,7 +3,7 @@
 use std::{path::Path, process::Command};
 
 fn config_command(config: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_usque-engine"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_transque-engine"));
     command.arg("--config").arg(config);
     // The user's RUST_LOG may legitimately suppress INFO shutdown boundaries.
     command.env("RUST_LOG", "info");

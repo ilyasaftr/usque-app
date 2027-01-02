@@ -2997,6 +2997,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "transque-engine"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "bytes",
+ "clap",
+ "core-foundation",
+ "ipnet",
+ "libc",
+ "p256",
+ "reqwest",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "usque-agent",
+ "usque-core",
+ "usque-geo",
+ "usque-ipc",
+ "usque-macos-runtime",
+ "usque-platform",
+ "usque-transport",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
 name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3142,42 +3178,6 @@ dependencies = [
  "tokio-util",
  "usque-geo",
  "usque-http-body",
- "uuid",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "usque-engine"
-version = "0.4.1"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "bytes",
- "clap",
- "core-foundation",
- "ipnet",
- "libc",
- "p256",
- "reqwest",
- "ring",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "usque-agent",
- "usque-core",
- "usque-geo",
- "usque-ipc",
- "usque-macos-runtime",
- "usque-platform",
- "usque-transport",
  "uuid",
  "windows-sys 0.61.2",
  "zeroize",

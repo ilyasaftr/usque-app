@@ -163,7 +163,7 @@ $appRoot = Resolve-ExistingDirectory -Path $AppDirectory -Description "Applicati
 
 $requiredFiles = @(
     "usque.exe",
-    "usque-engine.exe",
+    "transque-engine.exe",
     "usque-agent.exe",
     "usque-uninstall.exe",
     "usque-update.exe",

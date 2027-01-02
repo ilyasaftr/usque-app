@@ -145,7 +145,7 @@ jobs:
           set -euo pipefail
           cargo +1.97.1 build --release --locked \
             --target aarch64-apple-darwin \
-            -p usque-engine -p usque-agent
+            -p transque-engine -p usque-agent
 
       - name: Build Agent maintenance helper
         run: bash tool/build_macos_agent_maintenance.sh arm64
@@ -155,12 +155,12 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          stage="$RUNNER_TEMP/usque-macos-arm64-binaries"
+          stage="$RUNNER_TEMP/transque-engine-macos-arm64-binaries"
           mkdir -p "$stage"
-          install -m 0755 target/aarch64-apple-darwin/release/usque-engine "$stage/usque-engine"
+          install -m 0755 target/aarch64-apple-darwin/release/transque-engine "$stage/transque-engine"
           install -m 0755 target/aarch64-apple-darwin/release/usque-agent "$stage/usque-agent"
           install -m 0755 build/macos-agent/arm64/usque-agent-maintenance "$stage/usque-agent-maintenance"
-          for binary in usque-engine usque-agent usque-agent-maintenance; do
+          for binary in transque-engine usque-agent usque-agent-maintenance; do
             /usr/bin/lipo "$stage/$binary" -verify_arch arm64
             strip -S -x "$stage/$binary"
             codesign --force --sign - --options runtime --timestamp=none "$stage/$binary"
@@ -170,7 +170,7 @@ jobs:
           import hashlib, json, os, pathlib, re, subprocess, sys
           stage = pathlib.Path(sys.argv[1])
           binaries = []
-          for name in ("usque-engine", "usque-agent", "usque-agent-maintenance"):
+          for name in ("transque-engine", "usque-agent", "usque-agent-maintenance"):
               path = stage / name
               detail = subprocess.run(
                   ["codesign", "-dvvv", str(path)],
@@ -199,14 +199,14 @@ jobs:
           (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           PY
           cat "$stage/manifest.json"
-          (cd "$stage" && shasum -a 256 usque-engine usque-agent usque-agent-maintenance manifest.json > SHA256SUMS)
+          (cd "$stage" && shasum -a 256 transque-engine usque-agent usque-agent-maintenance manifest.json > SHA256SUMS)
           cat "$stage/SHA256SUMS"
 
       - name: Upload macOS arm64 binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: usque-macos-arm64-binaries-${{ github.sha }}
-          path: ${{ runner.temp }}/usque-macos-arm64-binaries
+          name: transque-engine-macos-arm64-binaries-${{ github.sha }}
+          path: ${{ runner.temp }}/transque-engine-macos-arm64-binaries
           if-no-files-found: error
           retention-days: 14
 
@@ -498,7 +498,7 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw "Application does not contain the verified patched engine." }
           Copy-Item `
-            "target/${{ matrix.rust_target }}/release/usque-engine.exe" `
+            "target/${{ matrix.rust_target }}/release/transque-engine.exe" `
             $directory
           Copy-Item `
             "target/${{ matrix.rust_target }}/release/usque-agent.exe" `
@@ -514,7 +514,7 @@ jobs:
             $directory
           $required = @(
             "usque.exe"
-            "usque-engine.exe"
+            "transque-engine.exe"
             "usque-agent.exe"
             "usque-uninstall.exe"
             "usque-update.exe"

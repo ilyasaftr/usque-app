@@ -22,7 +22,7 @@ use usque_ipc::{
 use usque_platform::SecretRecord;
 use uuid::Uuid;
 
-const ENGINE: &str = "/Library/PrivilegedHelperTools/com.usque.agent/usque-engine";
+const ENGINE: &str = "/Library/PrivilegedHelperTools/com.usque.agent/transque-engine";
 const SERVICE: &str = "io.github.georgexie2333.usque.identity";
 
 fn control(socket: &Path, payload: Payload) -> v1::ControlResponse {
@@ -337,7 +337,7 @@ fn reopen_engine(dir: &Path) -> (TestProcess, PathBuf) {
             .arg(&socket)
             .arg("--parent-pid")
             .arg(std::process::id().to_string())
-            .env("RUST_LOG", "info,usque_transport::netstack=debug,usque_transport::telemetry=debug,usque_engine::macos_agent=debug")
+            .env("RUST_LOG", "info,usque_transport::netstack=debug,usque_transport::telemetry=debug,transque_engine::macos_agent=debug")
             .spawn()
             .unwrap(),
     );

@@ -312,14 +312,14 @@ class MacOSPackageTests(unittest.TestCase):
             prototype_fixture(prototype)
             engine.write_bytes(macho())
             # Existing GUI builds sometimes carry an old Engine in Resources.
-            write(source / "Contents/Resources/usque-engine", b"old engine")
+            write(source / "Contents/Resources/transque-engine", b"old engine")
             destination = root / "Usque.app"
             with patch.object(macos_package, "run", return_value=""):
                 reports = macos_package.assemble_app(
                     source, engine, prototype, destination, "arm64", "0.3.3", "29"
                 )
             self.assertEqual(len(reports), 9)
-            compatibility = destination / "Contents/Resources/usque-engine"
+            compatibility = destination / "Contents/Resources/transque-engine"
             self.assertTrue(compatibility.is_symlink())
             self.assertEqual(compatibility.resolve().parent.name, "MacOS")
             self.assertEqual(compatibility.read_bytes(), engine.read_bytes())
@@ -503,7 +503,7 @@ class MacOSPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Usque.app"
             flutter_fixture(app, "x86_64")
-            write(app / "Contents/MacOS/usque-engine", macho("x86_64"))
+            write(app / "Contents/MacOS/transque-engine", macho("x86_64"))
             nested = app / "Contents/Helpers/Fixture.app"
             write(
                 nested / "Contents/Info.plist",
@@ -527,7 +527,7 @@ class MacOSPackageTests(unittest.TestCase):
             signed = [args[-1] for args in operations if "--sign" in args]
             self.assertNotIn(app / "Contents/MacOS/Usque", signed)
             self.assertNotIn(principal, signed)
-            self.assertLess(signed.index(app / "Contents/MacOS/usque-engine"), signed.index(app))
+            self.assertLess(signed.index(app / "Contents/MacOS/transque-engine"), signed.index(app))
             self.assertLess(signed.index(nested / "Contents/MacOS/sidecar"), signed.index(nested))
             self.assertLess(signed.index(nested), signed.index(app))
             self.assertEqual(operations[-1], ["codesign", "--verify", "--strict", "--deep", app])

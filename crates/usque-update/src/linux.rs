@@ -567,7 +567,7 @@ fn publish_service(
         protocol_version: manifest.protocol_version,
         format: "appimage".into(),
         architecture: manifest.architecture.clone(),
-        engine_sha256: manifest.entry("usr/lib/usque/usque-engine")?.sha256.clone(),
+        engine_sha256: manifest.entry("usr/lib/usque/transque-engine")?.sha256.clone(),
     };
     let path = staging.join("candidate-record");
     let mut file = OpenOptions::new()

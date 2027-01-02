@@ -63,7 +63,7 @@ DESKTOP_FALLBACKS = frozenset(
 )
 SERVICE_FILES = (
     "usr/lib/usque/usque-agent",
-    "usr/lib/usque/usque-engine",
+    "usr/lib/usque/transque-engine",
     "usr/lib/usque/usque-update",
     "usr/lib/systemd/system/usque-agent.service",
     "usr/share/polkit-1/actions/io.github.georgexie2333.usque.policy",
@@ -157,7 +157,7 @@ def inspect_bundle(directory: Path, architecture: str) -> list[dict[str, object]
         directory / name
         for name in (
             "usque",
-            "usque-engine",
+            "transque-engine",
             "usque-agent",
             "usque-update",
             "lib/libflutter_linux_gtk.so",
@@ -490,7 +490,7 @@ def record_contents(
 
 
 def record(root: Path, version: str, architecture: str, package_format: str) -> str:
-    engine_sha256 = digest(root / "usr/lib/usque/usque-engine")
+    engine_sha256 = digest(root / "usr/lib/usque/transque-engine")
     write(
         root / "etc/usque/install.json",
         record_contents(version, architecture, package_format, engine_sha256),
@@ -624,7 +624,7 @@ def rpm_candidate_check(version: str, architecture: str, engine_sha256: str) -> 
 import hashlib, os, stat
 for path, expected in (
     ("/etc/usque/install.json", "{record_sha256}"),
-    ("/usr/lib/usque/usque-engine", "{engine_sha256}"),
+    ("/usr/lib/usque/transque-engine", "{engine_sha256}"),
 ):
     parent = os.path.dirname(path)
     while parent != "/":
@@ -797,7 +797,7 @@ def build(args: argparse.Namespace) -> None:
         root = temporary / "root"
         payload = root / "usr/lib/usque"
         shutil.copytree(args.bundle, payload)
-        for name in ("usque-engine", "usque-agent", "usque-update"):
+        for name in ("transque-engine", "usque-agent", "usque-update"):
             install_file(args.rust / name, payload / name, 0o755)
         report = inspect_bundle(payload, args.architecture)
         write(

@@ -1,6 +1,6 @@
 [package]
-name = "usque-engine"
-description = "Unprivileged Usque engine process"
+name = "transque-engine"
+description = "Unprivileged Transque engine process"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ default = ["wireguard"]
 wireguard = ["usque-transport/wireguard"]
 
 [[bin]]
-name = "usque-engine"
+name = "transque-engine"
 path = "src/main.rs"
 
 [dependencies]

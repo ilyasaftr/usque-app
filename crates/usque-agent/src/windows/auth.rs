@@ -475,7 +475,7 @@ mod tests {
     fn release_policy_never_accepts_an_unpinned_client() {
         if cfg!(debug_assertions) {
             let policy = CallerPolicy::new(
-                vec![PathBuf::from(r"C:\Program Files\Usque\usque-engine.exe")],
+                vec![PathBuf::from(r"C:\Program Files\Usque\transque-engine.exe")],
                 None,
                 true,
             );
@@ -483,7 +483,7 @@ mod tests {
         }
         assert!(
             CallerPolicy::new(
-                vec![PathBuf::from(r"C:\Program Files\Usque\usque-engine.exe")],
+                vec![PathBuf::from(r"C:\Program Files\Usque\transque-engine.exe")],
                 None,
                 false,
             )

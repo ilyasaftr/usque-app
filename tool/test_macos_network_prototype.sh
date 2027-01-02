@@ -13,6 +13,6 @@ export MACOSX_DEPLOYMENT_TARGET=13.0
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
 cargo test --locked --offline -p usque-macos-runtime
 cargo test --locked --offline -p usque-transport system_proxy::tests
-cargo test --locked --offline -p usque-engine macos_runtime::tests
+cargo test --locked --offline -p transque-engine macos_runtime::tests
 bash tool/test_macos_native_contracts.sh
 printf '%s\n' 'Isolated tests passed. Signed activation and real-network safety remain unverified.'

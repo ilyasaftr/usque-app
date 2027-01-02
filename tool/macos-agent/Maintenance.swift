@@ -243,7 +243,12 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
   deinit { if lockFD >= 0 { close(lockFD) } }
   private func identity(_ directory: URL) throws -> String {
     try checkRootPath(directory, directory: true)
-    return try ["usque-engine", "usque-agent", "install.json"].map { try hash(directory.appendingPathComponent($0)) }.joined(separator: ":")
+    // Candidate installs always use transque-engine. A previous stock
+    // install may still carry usque-engine; recognize it only so its
+    // identity can be verified and rolled back during replacement.
+    let engine = fm.fileExists(atPath: directory.appendingPathComponent("transque-engine").path)
+      ? "transque-engine" : "usque-engine"
+    return try [engine, "usque-agent", "install.json"].map { try hash(directory.appendingPathComponent($0)) }.joined(separator: ":")
   }
   func prepare() throws {
     guard !fm.fileExists(atPath: next.path), !fm.fileExists(atPath: previous.path) else { throw AgentMaintenanceError.recoveryIncomplete }
@@ -252,9 +257,9 @@ final class NativeAgentMaintenance: AgentMaintenanceBackend {
     try save(evidence)
     try ensureRootDirectory(next, mode: 0o755)
     do {
-      try copyPinned(contents.appendingPathComponent("MacOS/usque-engine"), to: next.appendingPathComponent("usque-engine"))
+      try copyPinned(contents.appendingPathComponent("MacOS/transque-engine"), to: next.appendingPathComponent("transque-engine"))
       try copyPinned(contents.appendingPathComponent("Helpers/usque-agent"), to: next.appendingPathComponent("usque-agent"))
-      let engine = next.appendingPathComponent("usque-engine")
+      let engine = next.appendingPathComponent("transque-engine")
       let cdhash = try verifyCode(engine, hardened: true)
       _ = try verifyCode(next.appendingPathComponent("usque-agent"), hardened: true)
       let output = try agentCommand(engine.path, ["--macos-agent-build-info"])

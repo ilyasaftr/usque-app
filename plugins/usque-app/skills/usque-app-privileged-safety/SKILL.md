@@ -10,7 +10,7 @@ Read **Development machines** in the checkout's `CONTRIBUTING.md` before selecti
 For an engine configuration check, replace `./test-config.json` below with the path to an existing test fixture. For the platform agent, use `usque-agent --validate-only`.
 
 ```shell
-usque-engine --config ./test-config.json --validate-only
+transque-engine --config ./test-config.json --validate-only
 ```
 
 For a Windows uninstall command preview, supply the synthetic all-zero ProductCode explicitly. Omitting it makes the dry run look up the installed product.

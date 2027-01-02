@@ -91,7 +91,7 @@ jobs:
           rustup toolchain install 1.97.1 --profile minimal
           python3 companions/cloudflared/build.py build --output "$RUNNER_TEMP/connector"
           USQUE_TUNNEL_HOST_IMAGE="$RUNNER_TEMP/connector" \
-            cargo +1.97.1 test --locked --no-default-features -p usque-engine --lib \
+            cargo +1.97.1 test --locked --no-default-features -p transque-engine --lib \
             tunnel_host::component::tests:: -- --include-ignored --color=never | tee "$RUNNER_TEMP/result.txt"
           for name in a_real_connector_starts_inside_the_platform_sandbox reads_the_signing_certificate_of_a_signed_file; do
             grep -Fx "test tunnel_host::component::tests::$name ... ok" "$RUNNER_TEMP/result.txt"

@@ -180,7 +180,7 @@ pub(super) fn run_staged_action(product: &str, purge: bool) -> Result<i32, Unins
 
 fn run_sibling(root: PathBuf, current: PathBuf, purge: bool) -> Result<i32, UninstallError> {
     let child = root.join(if purge {
-        "usque-engine.exe"
+        "transque-engine.exe"
     } else {
         "usque.exe"
     });

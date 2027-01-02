@@ -56,7 +56,7 @@ $finalMsi = Join-Path $OutputDirectory "usque-v$displayVersion-windows-$Variant-
 try {
     Copy-Item -LiteralPath $FlutterReleaseDirectory -Destination $payload -Recurse
     Copy-Item -LiteralPath (
-        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-engine.exe"
+        Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/transque-engine.exe"
     ) -Destination $payload
     Copy-Item -LiteralPath (
         Join-Path $repositoryRoot "target/$($architecture.RustTarget)/release/usque-agent.exe"

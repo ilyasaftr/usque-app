@@ -4,7 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use std::{fs, time::Duration};
-use usque_engine::linux_ipc::wait_for_parent_exit;
+use transque_engine::linux_ipc::wait_for_parent_exit;
 
 #[tokio::test]
 async fn parent_wait_releases_its_pidfd_on_cancellation_and_exit() {

@@ -3361,9 +3361,9 @@ mod tests {
 
     fn caller() -> AuthenticatedCaller {
         #[cfg(windows)]
-        let executable_path = PathBuf::from(r"C:\Program Files\Usque\usque-engine.exe");
+        let executable_path = PathBuf::from(r"C:\Program Files\Usque\transque-engine.exe");
         #[cfg(not(windows))]
-        let executable_path = PathBuf::from("/opt/usque/usque-engine");
+        let executable_path = PathBuf::from("/opt/usque/transque-engine");
 
         AuthenticatedCaller {
             process_id: 42,

@@ -267,7 +267,7 @@ jobs:
           $payload = Join-Path $env:RUNNER_TEMP "usque-payload-${{ matrix.variant }}"
           Copy-Item $releaseDirectory $payload -Recurse
           Copy-Item `
-            "target/${{ matrix.rust_target }}/release/usque-engine.exe" `
+            "target/${{ matrix.rust_target }}/release/transque-engine.exe" `
             $payload
           Copy-Item `
             "target/${{ matrix.rust_target }}/release/usque-agent.exe" `

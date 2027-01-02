@@ -5,10 +5,10 @@ use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use usque_core::{LogLevel, storage::ConfigStore};
-use usque_engine::ControlService;
+use transque_engine::ControlService;
 
 #[derive(Debug, Parser)]
-#[command(name = "usque-engine", hide = true)]
+#[command(name = "transque-engine", hide = true)]
 struct Arguments {
     /// Non-secret, versioned configuration supplied by the native host.
     #[arg(long)]
@@ -91,17 +91,17 @@ async fn run(
         if arguments == ["--macos-agent-build-info"] {
             println!(
                 "{}",
-                serde_json::json!({"version": env!("CARGO_PKG_VERSION"), "architecture": std::env::consts::ARCH, "protocol": 3, "test_tun_enabled": usque_engine::macos_agent::TEST_TUN_ENABLED})
+                serde_json::json!({"version": env!("CARGO_PKG_VERSION"), "architecture": std::env::consts::ARCH, "protocol": 3, "test_tun_enabled": transque_engine::macos_agent::TEST_TUN_ENABLED})
             );
             return Ok(());
         }
         if arguments == ["--macos-agent-status"] {
-            let status = usque_engine::macos_agent::service_status().await;
+            let status = transque_engine::macos_agent::service_status().await;
             println!("{}", status);
             return Ok(());
         }
         if arguments == ["--macos-agent-check-clean"] {
-            usque_engine::macos_agent::check_clean().await?;
+            transque_engine::macos_agent::check_clean().await?;
             return Ok(());
         }
     }
@@ -114,7 +114,7 @@ async fn run(
             .preferences_directory
             .as_deref()
             .ok_or("--preferences-directory is required with --purge-user-data")?;
-        usque_engine::windows_purge::purge_current_user_data(&config_path, preferences_directory)?;
+        transque_engine::windows_purge::purge_current_user_data(&config_path, preferences_directory)?;
         return Ok(());
     }
 
@@ -135,7 +135,7 @@ async fn run(
     // Bootstrap diagnostics before reading user configuration. Validate-only
     // stays side-effect free, and invalid configuration still has a local cause.
     let store = ControlService::desktop_store(store)?;
-    let log_writer = usque_engine::logging::LogWriterFactory::open(store.auxiliary_config_path())?;
+    let log_writer = transque_engine::logging::LogWriterFactory::open(store.auxiliary_config_path())?;
     *log_shutdown = Some(LogShutdownGuard(log_writer.clone()));
     let (filter, filter_handle) = tracing_subscriber::reload::Layer::new(
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
@@ -187,7 +187,7 @@ async fn run(
             Some(socket) => socket,
             None => usque_platform::linux_paths::LinuxPaths::from_environment()?.control_socket(),
         };
-        usque_engine::linux_ipc::LinuxIpcServer::bind(socket).await?
+        transque_engine::linux_ipc::LinuxIpcServer::bind(socket).await?
     };
     #[cfg(target_os = "macos")]
     let macos_server = {
@@ -197,11 +197,11 @@ async fn run(
                 .unwrap_or_else(|| std::path::Path::new("."))
                 .join("engine-v1.sock")
         });
-        usque_engine::macos_ipc::MacOsIpcServer::bind(socket).await?
+        transque_engine::macos_ipc::MacOsIpcServer::bind(socket).await?
     };
     let service = ControlService::open(store)?;
     #[cfg(target_os = "macos")]
-    if let Ok(provider) = usque_engine::macos_runtime::BundledProviderControl::from_current_bundle()
+    if let Ok(provider) = transque_engine::macos_runtime::BundledProviderControl::from_current_bundle()
     {
         service
             .set_macos_provider_control(Arc::new(provider))
@@ -239,16 +239,16 @@ async fn run(
         let parent_pid = arguments.parent_pid;
         let pipe_name = arguments
             .pipe
-            .unwrap_or(usque_engine::windows_ipc::current_user_pipe_name()?);
-        let event_pipe_name = usque_engine::windows_ipc::event_pipe_name(&pipe_name)?;
+            .unwrap_or(transque_engine::windows_ipc::current_user_pipe_name()?);
+        let event_pipe_name = transque_engine::windows_ipc::event_pipe_name(&pipe_name)?;
         info!(%pipe_name, "starting current-user Named Pipe control service");
         info!(%event_pipe_name, "starting current-user Named Pipe event service");
         let service = Arc::new(service);
         service.start_endpoint_subscription_scheduler();
         let recovery_monitor = tokio::spawn(Arc::clone(&service).run_windows_recovery_monitor());
         let result = tokio::select! {
-            result = usque_engine::windows_ipc::serve(Arc::clone(&service), pipe_name) => result,
-            result = usque_engine::windows_ipc::serve_events(
+            result = transque_engine::windows_ipc::serve(Arc::clone(&service), pipe_name) => result,
+            result = transque_engine::windows_ipc::serve_events(
                 Arc::clone(&service),
                 event_pipe_name,
             ) => result,
@@ -312,7 +312,7 @@ async fn run(
             result = linux_server.serve(Arc::clone(&service)) => result,
             result = tokio::signal::ctrl_c() => result,
             _ = terminate.recv() => Ok(()),
-            result = usque_engine::linux_ipc::wait_for_parent_exit(arguments.parent_pid) => result,
+            result = transque_engine::linux_ipc::wait_for_parent_exit(arguments.parent_pid) => result,
         };
         drop(startup);
         drop(observations);
@@ -341,7 +341,7 @@ async fn run(
 /// privacy-filtered log as the rest of the Engine diagnostics. The default
 /// hook is retained so an attached debugger or stderr collector still sees
 /// Rust's normal panic report.
-fn install_panic_logging(log_writer: usque_engine::logging::LogWriterFactory) {
+fn install_panic_logging(log_writer: transque_engine::logging::LogWriterFactory) {
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let location = info.location();
@@ -365,7 +365,7 @@ fn install_panic_logging(log_writer: usque_engine::logging::LogWriterFactory) {
     }));
 }
 
-struct LogShutdownGuard(usque_engine::logging::LogWriterFactory);
+struct LogShutdownGuard(transque_engine::logging::LogWriterFactory);
 
 impl Drop for LogShutdownGuard {
     fn drop(&mut self) {

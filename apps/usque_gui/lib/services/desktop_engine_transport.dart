@@ -485,7 +485,7 @@ class DesktopEngineTransport {
         await _nativeTransport.invokeMethod<bool>('macosUseInstalledEngine') ==
             true) {
       executable =
-          '/Library/PrivilegedHelperTools/com.usque.agent/usque-engine';
+          '/Library/PrivilegedHelperTools/com.usque.agent/transque-engine';
     }
     if (Platform.isLinux && !kDebugMode) {
       executable =
@@ -530,11 +530,11 @@ class DesktopEngineTransport {
       arguments,
       mode: ProcessStartMode.normal,
       environment:
-          Platform.isLinux && executable == '/usr/lib/usque/usque-engine'
+          Platform.isLinux && executable == '/usr/lib/usque/transque-engine'
           ? linuxInstalledEngineEnvironment(Platform.environment)
           : null,
       includeParentEnvironment:
-          !(Platform.isLinux && executable == '/usr/lib/usque/usque-engine'),
+          !(Platform.isLinux && executable == '/usr/lib/usque/transque-engine'),
     );
     final stderrCapture = _BoundedStderrCapture();
     final stderrDone = Completer<void>();
@@ -754,14 +754,14 @@ String _engineExecutable() {
   final appExecutable = File(Platform.resolvedExecutable);
   if (Platform.isWindows) {
     return '${appExecutable.parent.path}${Platform.pathSeparator}'
-        'usque-engine.exe';
+        'transque-engine.exe';
   }
   if (Platform.isLinux) {
-    return '${appExecutable.parent.path}/usque-engine';
+    return '${appExecutable.parent.path}/transque-engine';
   }
   final contents = appExecutable.parent.parent;
   return '${contents.path}${Platform.pathSeparator}Resources'
-      '${Platform.pathSeparator}usque-engine';
+      '${Platform.pathSeparator}transque-engine';
 }
 
 String _configPath() {

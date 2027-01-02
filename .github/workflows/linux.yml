@@ -83,7 +83,7 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --all-targets --locked
-          cargo build --release --locked --target "${{ matrix.rust_target }}" -p usque-engine -p usque-agent -p usque-update
+          cargo build --release --locked --target "${{ matrix.rust_target }}" -p transque-engine -p usque-agent -p usque-update
 
       - name: Install Go for the Cloudflare Tunnel connector
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

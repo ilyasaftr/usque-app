@@ -218,7 +218,7 @@ FlMethodErrorResponse* cancel_events(FlEventChannel*, FlValue*, gpointer data) {
 }
 }  // namespace
 
-bool usque_engine_method(FlMethodCall* call) {
+bool transque_engine_method(FlMethodCall* call) {
   const char* method = fl_method_call_get_name(call);
   const bool wait = strcmp(method, "waitForEnginePipe") == 0;
   if (!wait && strcmp(method, "exchangeFrame") != 0) return false;

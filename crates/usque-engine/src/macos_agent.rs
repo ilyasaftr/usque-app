@@ -23,7 +23,7 @@ use usque_ipc::{
 use uuid::Uuid;
 
 pub const SOCKET_PATH: &str = "/Library/PrivilegedHelperTools/com.usque.agent/control.sock";
-pub const ENGINE_PATH: &str = "/Library/PrivilegedHelperTools/com.usque.agent/usque-engine";
+pub const ENGINE_PATH: &str = "/Library/PrivilegedHelperTools/com.usque.agent/transque-engine";
 pub(super) const INSTALL_DIRECTORY: &str = "/Library/PrivilegedHelperTools/com.usque.agent";
 pub const PROTOCOL_VERSION: u32 = 1;
 pub const RELEASE_APPROVED: bool = true;
@@ -548,7 +548,7 @@ pub(super) async fn clean_for_disconnected_egress(install: &Path) -> bool {
         Ok(directory) if !directory.is_dir() => return false,
         Ok(_) => (),
     }
-    let pinned = install.join("usque-engine");
+    let pinned = install.join("transque-engine");
     if std::env::current_exe().ok().as_deref() == Some(pinned.as_path()) {
         check_clean().await.is_ok()
     } else {
@@ -566,7 +566,7 @@ pub(super) async fn recover_from(install: &Path, running: &Path) -> io::Result<(
         Ok(m) if !m.is_dir() => return Err(invalid()),
         Ok(_) => (),
     }
-    let engine = install.join("usque-engine");
+    let engine = install.join("transque-engine");
     if running == engine
         && let Ok(client) = MacAgentClient::connect().await
         && recover_explicit(&client, None).await.is_ok()
@@ -585,7 +585,7 @@ pub(super) async fn recover_from(install: &Path, running: &Path) -> io::Result<(
 pub(super) async fn confirm_proxy_cleanup(install: &Path) -> io::Result<()> {
     match fs::symlink_metadata(install) {
         Ok(directory) if directory.is_dir() => {
-            let pinned = install.join("usque-engine");
+            let pinned = install.join("transque-engine");
             verify_probe(&pinned)?;
             run_clean_probe(&pinned).await
         }
@@ -814,7 +814,7 @@ pub(super) async fn project_recovery(
         }
         Ok(_) => (),
     }
-    let engine = install.join("usque-engine");
+    let engine = install.join("transque-engine");
     if std::env::current_exe().ok().as_deref() == Some(engine.as_path()) {
         // Configure holds the Agent lock while it verifies DNS and routes. Use
         // the authenticated socket's I/O deadline. A child process cannot
@@ -934,7 +934,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let tmp = tempfile::tempdir().unwrap();
         let install = tmp.path().join("agent");
-        let pinned = install.join("usque-engine");
+        let pinned = install.join("transque-engine");
         let running = tmp.path().join("bundle-engine");
         assert!(
             recover_from(&install, &running).await.is_ok(),

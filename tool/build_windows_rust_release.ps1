@@ -237,7 +237,7 @@ try {
                 "--release",
                 "--target", $platform.RustTarget,
                 "--package", "usque-agent",
-                "--package", "usque-engine",
+                "--package", "transque-engine",
                 "--package", "usque-update",
                 "--package", "usque-uninstall"
             )
